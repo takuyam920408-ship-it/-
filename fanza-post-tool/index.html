@@ -210,7 +210,7 @@ async function connectDb() {
       renderAll();
     }, () => { $('#storeNote').textContent = '記録を読み込めませんでした。時間をおいて開き直してください。'; });
     db.collection('hooks').onSnapshot(snap => {
-      S.ai = Object.fromEntries(snap.docs.map(d => [d.id, (d.data().lines || []).filter(x => typeof x === 'string')]));
+      S.ai = Object.fromEntries(snap.docs.map(d => [d.id, (d.data().lines || []).filter(x => typeof x === 'string' && minorSafe(x))]));
     }, () => {});
     db.collection('links').onSnapshot(snap => {
       S.links = Object.fromEntries(snap.docs.map(d => [d.id, d.data().url]).filter(([, u]) => safeUrl(u)));
@@ -283,8 +283,8 @@ function tags(it) {
 const has = (it, ...words) => words.some(w => it.genres.some(g => g.includes(w)) || it.title.includes(w));
 const ROLES = [  // [タグ・タイトルの語, 訴求文での呼び方]
   [['女上司', '上司'], '女上司'], [['未亡人'], '未亡人'], [['人妻', '主婦'], '人妻'], [['熟女'], '熟女'],
-  [['女医'], '女医'], [['ナース', '看護'], 'ナース'], [['家庭教師'], '家庭教師'], [['OL'], 'OL'],
-  [['先輩'], '先輩'], [['女子大生'], '女子大生'], [['黒ギャル'], '黒ギャル'], [['ギャル'], 'ギャル'],
+  [['女医'], '女医'], [['ナース', '看護'], 'ナース'], [['OL'], 'OL'],
+  [['黒ギャル'], '黒ギャル'], [['ギャル'], 'ギャル'],
   [['グラドル', 'グラビア'], 'グラドル'], [['アイドル', '芸能人'], 'アイドル'], [['メイド'], 'メイド'],
   [['エルフ'], 'エルフ'], [['シスター'], 'シスター'], [['お姉さん'], 'お姉さん'], [['隣'], 'お隣さん'],
 ];
@@ -301,20 +301,20 @@ function hooks3d(it) {
   const role = pick(it, ROLES), mod = pick(it, MODS);
   const who = name || (role ? (mod && !mod.includes(role) ? mod : '') + role : '');
   const t = it.title, out = [];
-  if (!who) return [`この${it.cat}作品、レベル高すぎる`];
+  if (!who || !minorSafe(who)) return [`この${it.cat}作品、レベル高すぎる`];
   if (/デビュー|新人/.test(t)) out.push(`${who}のデビュー作、新人離れしすぎ`);
   if (/解禁/.test(t)) out.push(`${who}、ついに解禁…`);
   if (/引退|ラスト|卒業/.test(t)) out.push(`${who}のラスト作、見逃せない`);
   if (/VR/.test(t) || has(it, 'VR')) out.push(`${who}がVRで目の前に…反則`);
   if (has(it, '痴女', '女性優位', '淫乱')) out.push(`攻める${who}が強すぎる`);
   // 「〜役」と言えるのは役柄になる属性だけ（アイドル・グラドルなどは本人の肩書きなので外す）
-  const CAST = ['女上司', '未亡人', '人妻', '女医', 'ナース', '家庭教師', 'OL', '先輩', 'メイド', 'シスター', 'お隣さん'];
+  const CAST = ['女上司', '未亡人', '人妻', '女医', 'ナース', 'OL', 'メイド', 'シスター', 'お隣さん'];
   if (name && CAST.includes(role)) out.push(`${role}役の${name}、色気が反則`);
   if (has(it, '巨乳', '爆乳', 'スレンダー', '美脚', '美尻')) out.push(`${who}のスタイル、反則すぎる`);
   if (it.reviews >= 30 && it.rating >= 4.3) out.push(`★${it.rating.toFixed(1)}・レビュー${it.reviews}件の${who}作品`);
   if (it.discount >= 30) out.push(`${who}の人気作が${it.discount}%OFFは今だけ`);
   out.push(`${who}、今日の一本はこれ`);
-  return [...new Set(out)].map(safeWords);
+  return [...new Set(out)].map(safeWords).filter(minorSafe);
 }
 
 function hooks(it) {
@@ -347,9 +347,13 @@ function hooks(it) {
   // タグに属性がないときは、タイトルの主題（「〜」や括弧より前）を使う
   const main = it.title.split(/[〜～【\[（(]|\s/)[0].trim();
   if (!who && it.dim === '2d' && main.length >= 3 && main.length <= 16) out.push(`${main}がヤバすぎた`);
-  if (!out.length) out.push(`この${it.cat}が最高すぎた`);
-  return [...new Set(out)].map(safeWords);
+  const safe = [...new Set(out)].map(safeWords).filter(minorSafe);
+  return safe.length ? safe : [`この${it.cat}が最高すぎた`];
 }
+// JK・未成年・学校を連想させる表現は、どの案にも出さない（Claude の案も含めて最後にここで落とす）
+const MINOR_NG = /JK|ＪＫ|JC|JS|J[●〇○]|女子[校高中]|[小中高]学|学生|学校|学園|生徒|教室|校舎|放課後|部活|部員|制服|セーラー|ブレザー|スク水|体操|ブルマ|ランドセル|ロリ|[●〇○]リ|少女|幼|妹|姪|同級生|クラス|委員長|先生|教師|思春期|十代|1[0-9]歳|未成年|子供|子ども|童顔|小柄|ちっぱい|貧乳|ツインテ|あどけな|初々し|発育|美少女|保育|園児|ガキ|ショタ|援交|パパ活|先輩|後輩/;
+const minorSafe = t => !MINOR_NG.test(t);
+
 // 漫画紹介スキル 8章の言い換え。投稿文にも同じルールを使う
 const safeWords = t => t.replace(/エロ/g, '江戸').replace(/えっち|エッチ/g, 'ムホホ');
 
@@ -371,7 +375,7 @@ function aiPrompt3d(it) {
 - 1案は1行。改行・ハッシュタグ・URL・絵文字は入れない
 - 作品のタイトルとタグから言えることだけを使う。ないことを書かない
 - 性的な含みは匂わせまで。露骨な言葉や体の部位・行為の名前は使わない。「エロ」は「江戸」、「えっち」は「ムホホ」に言い換える
-- 未成年・学生を連想させる言葉、合意のない行為を連想させる言葉は使わない
+- JK・未成年・学校を連想させる言葉は一切使わない（例：JK、学生、学校、制服、放課後、部活、先生、同級生、先輩、後輩、妹、幼馴染、少女、ロリ、小柄、童顔、〇歳）。合意のない行為を連想させる言葉も使わない
 - 5案は切り口をばらけさせる${it.credit[0] ? `\n- 出演者名「${it.credit[0]}」を3案以上に入れる` : ''}
 
 # 作品
@@ -406,7 +410,7 @@ ${BENCH.map(b => '- ' + b).join('\n')}
 - 1案は1行。改行・ハッシュタグ・URL・絵文字は入れない
 - 作品のタイトルとタグから言えることだけを使う。タイトルとタグにない設定・展開・結末を作らない
 - 性的な含みは匂わせまで。露骨な言葉は使わない。「エロ」は「江戸」、「えっち」は「ムホホ」に言い換える
-- 未成年・学生を連想させる言葉、合意のない行為を連想させる言葉は使わない
+- JK・未成年・学校を連想させる言葉は一切使わない（例：JK、学生、学校、制服、放課後、部活、先生、同級生、先輩、後輩、妹、幼馴染、少女、ロリ、小柄、童顔、〇歳）。合意のない行為を連想させる言葉も使わない
 - 5案は型をばらけさせる${it.yt ? `\n- この作品はショートで「${it.yt}」というタイトルで紹介済み。1案目はこのタイトルそのまま、残りは同じ切り口の言い換えにする` : ''}
 
 # 作品
@@ -541,7 +545,7 @@ $('#aiBtn').addEventListener('click', async () => {
   try {
     const got = await S.sample.json(aiPrompt(it), { modelTier: 'default' });
     const lines = (Array.isArray(got) ? got : []).filter(x => typeof x === 'string')
-      .map(x => x.replace(/[\r\n#]/g, ' ').trim()).filter(x => x && x.length <= 30).slice(0, 5);
+      .map(x => safeWords(x.replace(/[\r\n#]/g, ' ').trim())).filter(x => x && x.length <= 30 && minorSafe(x)).slice(0, 5);
     if (!lines.length) throw new Error('empty');
     S.ai[it.id] = lines;
     if (S.db) S.db.doc('hooks/' + it.id).set({ lines }).catch(() => {});
