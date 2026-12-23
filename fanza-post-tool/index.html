@@ -259,7 +259,6 @@ const lenOf = (t, p) => p === 'x' ? xLen(t) : bskyLen(t);
 
 // ── 文面 ────────────────────────────────
 const yen = n => n == null ? '' : n.toLocaleString('ja-JP');
-const tagify = s => '#' + String(s).replace(/[\s　・、。,.!！?？()（）［］\[\]【】「」『』〜~:：\/／#＃&＆'"-]/g, '');
 function priceLine(it) {
   if (!it.price) return '';
   const p = `${yen(it.price)}円${it.price_from ? '〜' : ''}`;
@@ -269,12 +268,6 @@ function endLine(it) {
   if (!it.campaign_end) return '';
   const m = it.campaign_end.match(/\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
   return m ? `${+m[1]}/${+m[2]} ${m[3]}:${m[4]}まで` : '';
-}
-function tags(it) {
-  const t = ['#PR'];
-  if (it.dim === '2d') t.push({ '同人': '#同人誌', 'コミック': '#漫画', 'アニメ': '#アニメ' }[it.cat] || '#FANZA');
-  else { t.push('#FANZA'); if (it.credit[0]) t.push(tagify(it.credit[0])); }
-  return t.join(' ');
 }
 // ── 訴求文（1行）────────────────────────────
 // ベンチマーク（漫画紹介ショートのタイトル約4,200本）の型をまねる。
@@ -420,11 +413,10 @@ ${BENCH.map(b => '- ' + b).join('\n')}
 ${it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : ''}`;
 }
 function compose(it, hook, platform, withSale) {
-  // 投稿文は「訴求文1行 ＋ リンク ＋ タグ」。セール中なら訴求文の行末に割引を添える
+  // 投稿文は「訴求文1行 ＋ リンク ＋ PR」。ハッシュタグは付けない。
+  // 「PR」はステマ規制（広告であることの表示）のために必ず残す。セール中なら訴求文の行末に割引を添える
   const sale = withSale && it.discount && !hook.includes('%OFF') ? `【${it.discount}%OFF${endLine(it) ? '・' + endLine(it).replace(/ \d+:\d+/, '') : ''}】` : '';
-  let text = [hook + sale, linkOf(it), tags(it)].join('\n');
-  if (lenOf(text, platform) > LIMITS[platform]) text = [hook, linkOf(it), '#PR'].join('\n');
-  return text;
+  return [hook + sale, linkOf(it), 'PR'].join('\n');
 }
 
 // ── 一覧 ────────────────────────────────
