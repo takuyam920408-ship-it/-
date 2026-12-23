@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アフィ投稿メーカー</title>
+<meta name="claude:search" content="FANZAの作品から投稿する作品を選び、XとBluesky向けの投稿文を作るスマホ向けツール。2次元（同人・コミック・アニメ）と3次元（動画）を切り替え、セールやレビューで絞り込み、文字数に合わせた投稿文をコピーして投稿画面を開く。投稿済みの作品は記録して二重投稿を防ぐ。アフィリエイト投稿の下書き帳。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f0f12);--ink:light-dark(#111114,#f2f2f5);--mut:light-dark(#62626b,#a3a3ad);
+  --line:light-dark(#e4e4ea,#2a2a31);--card:light-dark(#f6f6f8,#18181d);--acc:#e8384f;--acc-ink:#fff;
+  --band:light-dark(#111114,#1d1d23);--ok:light-dark(#0b7a43,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS 1p",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+header{background:var(--band);color:#fff;padding:18px 16px 14px}
+header h1{margin:0;font-size:clamp(26px,6vw,38px);line-height:1.05;font-weight:800}
+header p{margin:6px 0 0;color:#c9c9d1;font-size:13px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+nav.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.row label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px;color:var(--mut)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+select,input[type=search]{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px}
+input[type=search]{flex:1 1 180px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.count{font-size:13px;color:var(--mut);margin:10px 0 4px}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}
+.item h3{margin:0;font-size:16px;line-height:1.35}
+.meta{font-size:13px;color:var(--mut)}
+.price{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.price b{font-size:22px}
+.off{background:var(--acc);color:#fff;font-weight:800;border-radius:6px;padding:1px 7px;font-size:14px}
+.del{color:var(--mut);text-decoration:line-through;font-size:13px}
+.end{font-size:13px;color:var(--acc);font-weight:700}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tags span{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mut)}
+.posted{font-size:12px;font-weight:700;color:var(--ok)}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;padding:10px 16px;cursor:pointer;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.sub{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.more{display:flex;justify-content:center;margin:16px 0 40px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:min(100%,720px);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.panel h2{margin:0 0 4px;font-size:18px;line-height:1.3}
+textarea{width:100%;min-height:170px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-size:16px;line-height:1.5;resize:vertical}
+.cnt{font-size:14px;font-weight:700}
+.cnt.over{color:var(--acc)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px}
+.samples{display:flex;gap:6px;flex-wrap:wrap}
+.samples a{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:8px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 16px;border-radius:10px;z-index:30;font-size:14px;display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+h4{margin:14px 0 6px;font-size:14px;color:var(--mut);font-weight:500}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>アフィ投稿メーカー</h1>
+    <p id="gen">作品データを読み込んでいます…</p>
+  </div>
+</header>
+
+<nav class="top">
+  <div class="wrap">
+    <div class="seg" id="views">
+      <button data-view="2d" aria-pressed="true">2次元</button>
+      <button data-view="3d" aria-pressed="false">3次元</button>
+      <button data-view="history" aria-pressed="false">投稿履歴</button>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+    <div id="filters">
+      <div class="row seg" id="cats"></div>
+      <div class="row">
+        <input type="search" id="q" placeholder="タイトル・作者・女優で探す" aria-label="検索">
+        <select id="sort" aria-label="並べ替え">
+          <option value="score">おすすめ順</option>
+          <option value="discount">割引率が高い順</option>
+          <option value="reviews">レビューが多い順</option>
+          <option value="rating">評価が高い順</option>
+          <option value="date">新しい順</option>
+        </select>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="saleOnly"> セール中だけ</label>
+        <label><input type="checkbox" id="hidePosted" checked> 30日以内に投稿した作品を隠す</label>
+      </div>
+    </div>
+</div>
+
+<main class="wrap">
+  <section id="listView">
+    <p class="count" id="count"></p>
+    <ul class="list" id="list"></ul>
+    <div class="more"><button class="btn sub" id="moreBtn" hidden>もっと見る</button></div>
+  </section>
+  <section id="historyView" hidden>
+    <p class="count" id="histCount"></p>
+    <table class="stack">
+      <thead><tr><th>日時</th><th>投稿先</th><th>作品</th><th></th></tr></thead>
+      <tbody id="histBody"></tbody>
+    </table>
+    <p class="note" id="storeNote"></p>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between;margin-top:0">
+      <span class="meta" id="sCat"></span>
+      <button class="btn sub" id="closeBtn">閉じる</button>
+    </div>
+    <h2 id="sTitle"></h2>
+    <p class="meta" id="sMeta"></p>
+
+    <h4>投稿先</h4>
+    <div class="seg" id="platforms">
+      <button data-p="x" aria-pressed="true">X</button>
+      <button data-p="bsky" aria-pressed="false">Bluesky</button>
+    </div>
+
+    <h4>文面の型</h4>
+    <div class="seg" id="tpls"></div>
+
+    <h4>投稿文</h4>
+    <textarea id="text" aria-label="投稿文"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:4px">
+      <span class="cnt" id="cnt"></span>
+      <button class="btn sub" id="regen">作り直す</button>
+    </div>
+
+    <div class="acts">
+      <button class="btn" id="copyBtn">文面をコピー</button>
+      <a class="btn" id="openBtn" href="#" rel="noopener">投稿画面を開く</a>
+      <button class="btn sub" id="doneBtn">投稿したので記録</button>
+    </div>
+    <p class="note">「投稿画面を開く」で文面入りの投稿画面が開きます。画像を付けるときは、下のサンプル画像を開いて保存してから添付してください。Xでは、投稿にセンシティブな内容の設定をしてください。</p>
+
+    <h4>サンプル画像（タップで開く）</h4>
+    <div class="samples" id="samples"></div>
+    <h4>作品ページ</h4>
+    <div class="samples" id="pages"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
+const PAGE = 40;
+const LIMITS = { x: 280, bsky: 300 };
+
+const S = { items: [], view: '2d', cat: 'すべて', shown: PAGE, posts: [], cur: null, platform: 'x', tpl: 'sale', db: null };
+
+// ── 保存（db があれば共有、なければこの端末だけ）────────────
+const LS = 'affi-posts-v1';
+function lsLoad() { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } }
+function lsSave() { try { localStorage.setItem(LS, JSON.stringify(S.posts)); } catch {} }
+
+async function connectDb() {
+  try {
+    const db = await window.claude?.use?.('db');
+    if (!db) { $('#storeNote').textContent = 'この表示では記録をこの端末にだけ保存しています。'; return; }
+    S.db = db;
+    $('#storeNote').textContent = '記録はスマホとパソコンで共有されます。';
+    db.collection('posts').onSnapshot(snap => {
+      S.posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAll();
+    }, () => { $('#storeNote').textContent = '記録を読み込めませんでした。時間をおいて開き直してください。'; });
+  } catch { $('#storeNote').textContent = 'この表示では記録をこの端末にだけ保存しています。'; }
+}
+
+async function addPost(rec) {
+  const id = `${rec.cid}_${rec.platform}_${Date.now()}`;
+  if (S.db) { await S.db.doc('posts/' + id).set(rec); }
+  else { S.posts.push({ id, ...rec }); lsSave(); renderAll(); }
+}
+async function removePost(id) {
+  if (S.db) { await S.db.doc('posts/' + id).delete(); }
+  else { S.posts = S.posts.filter(p => p.id !== id); lsSave(); renderAll(); }
+}
+function postedWithin(cid, days) {
+  const since = Date.now() - days * 864e5;
+  return S.posts.filter(p => p.cid === cid && new Date(p.at).getTime() >= since);
+}
+
+// ── 文字数 ────────────────────────────────
+// X: 全角などは2、URLは長さに関係なく23として数える
+function xLen(t) {
+  let n = 0;
+  const urls = t.match(/https?:\/\/\S+/g) || [];
+  t = t.replace(/https?:\/\/\S+/g, '');
+  for (const ch of t) {
+    const c = ch.codePointAt(0);
+    const light = c <= 0x10FF || (c >= 0x2000 && c <= 0x200D) || (c >= 0x2010 && c <= 0x201F) || (c >= 0x2032 && c <= 0x2037);
+    n += light ? 1 : 2;
+  }
+  return n + urls.length * 23;
+}
+function bskyLen(t) {
+  try { return [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(t)].length; }
+  catch { return [...t].length; }
+}
+const lenOf = (t, p) => p === 'x' ? xLen(t) : bskyLen(t);
+
+// ── 文面 ────────────────────────────────
+const yen = n => n == null ? '' : n.toLocaleString('ja-JP');
+const tagify = s => '#' + String(s).replace(/[\s　・、。,.!！?？()（）［］\[\]【】「」『』〜~:：\/／#＃&＆'"-]/g, '');
+function priceLine(it) {
+  if (!it.price) return '';
+  const p = `${yen(it.price)}円${it.price_from ? '〜' : ''}`;
+  return it.discount ? `${p}（通常${yen(it.list_price)}円${it.price_from ? '〜' : ''}）` : p;
+}
+function endLine(it) {
+  if (!it.campaign_end) return '';
+  const m = it.campaign_end.match(/\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/);
+  return m ? `${+m[1]}/${+m[2]} ${m[3]}:${m[4]}まで` : '';
+}
+function tags(it) {
+  const t = ['#PR'];
+  if (it.dim === '2d') t.push({ '同人': '#同人誌', 'コミック': '#漫画', 'アニメ': '#アニメ' }[it.cat] || '#FANZA');
+  else { t.push('#FANZA'); if (it.credit[0]) t.push(tagify(it.credit[0])); }
+  return t.join(' ');
+}
+const TEMPLATES = {
+  sale: { name: 'セール推し', ok: it => it.discount > 0, lines: (it, title) => [
+    `【${it.discount}%OFF】${title}`, `${priceLine(it)}${endLine(it) ? ' ' + endLine(it) : ''}`,
+    it.reviews ? `レビュー${it.reviews}件・平均★${it.rating.toFixed(2)}` : '' ] },
+  review: { name: 'レビュー推し', ok: it => it.reviews >= 5, lines: (it, title) => [
+    `レビュー${it.reviews}件で平均★${it.rating.toFixed(2)}`, title,
+    it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : '' ] },
+  fresh: { name: '新作', ok: it => !!it.date, lines: (it, title) => [
+    `${it.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2')}発売の新作`, title,
+    it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : '' ] },
+  simple: { name: 'シンプル', ok: () => true, lines: (it, title) => [title] },
+};
+function compose(it, tpl, platform) {
+  const t = TEMPLATES[tpl];
+  const build = title => [...t.lines(it, title).filter(Boolean), it.aff, tags(it)].join('\n');
+  let title = it.title, text = build(title);
+  // 入り切らないときはタイトルを後ろから縮める
+  while (lenOf(text, platform) > LIMITS[platform] && title.length > 8) {
+    title = title.slice(0, -2).replace(/\s+$/, '');
+    text = build(title + '…');
+  }
+  return text;
+}
+
+// ── 一覧 ────────────────────────────────
+function filtered() {
+  const q = $('#q').value.trim().toLowerCase();
+  const sale = $('#saleOnly').checked, hide = $('#hidePosted').checked;
+  const key = $('#sort').value;
+  const rows = S.items.filter(it => it.dim === S.view
+    && (S.cat === 'すべて' || it.cat === S.cat)
+    && (!sale || it.discount > 0)
+    && (!hide || !postedWithin(it.id, 30).length)
+    && (!q || (it.title + it.credit.join(' ') + it.maker).toLowerCase().includes(q)));
+  const by = { score: it => -it.score, discount: it => -it.discount, reviews: it => -it.reviews, rating: it => -(it.rating * 100 + Math.min(it.reviews, 99) / 100), date: it => -Date.parse(it.date || 0) };
+  return rows.sort((a, b) => by[key](a) - by[key](b));
+}
+function card(it) {
+  const posted = postedWithin(it.id, 3650);
+  const last = posted.sort((a, b) => b.at.localeCompare(a.at))[0];
+  return `<li class="item">
+    <div class="meta">${esc(it.cat)}${it.credit.length ? '・' + esc(it.credit.join('、')) : ''}</div>
+    <h3>${esc(it.title)}</h3>
+    ${it.price ? `<div class="price">${it.discount ? `<span class="off">${it.discount}%OFF</span>` : ''}<b>${yen(it.price)}円${it.price_from ? '〜' : ''}</b>${it.discount ? `<span class="del">${yen(it.list_price)}円</span>` : ''}</div>` : ''}
+    ${endLine(it) ? `<div class="end">セール ${esc(endLine(it))}</div>` : ''}
+    <div class="meta">${it.reviews ? `★${it.rating.toFixed(2)}（${it.reviews}件）・` : ''}${esc(it.date)}発売</div>
+    <div class="tags">${it.genres.slice(0, 5).map(g => `<span>${esc(g)}</span>`).join('')}</div>
+    ${last ? `<div class="posted">投稿済み：${esc(last.at.slice(5, 16).replace('T', ' '))}（${last.platform === 'x' ? 'X' : 'Bluesky'}）</div>` : ''}
+    <button class="btn" data-open="${esc(it.id)}">投稿文を作る</button>
+  </li>`;
+}
+function renderList() {
+  const rows = filtered();
+  $('#count').textContent = `${rows.length}件`;
+  $('#list').innerHTML = rows.slice(0, S.shown).map(card).join('');
+  $('#moreBtn').hidden = rows.length <= S.shown;
+}
+function renderCats() {
+  const cats = ['すべて', ...new Set(S.items.filter(i => i.dim === S.view).map(i => i.cat))];
+  if (!cats.includes(S.cat)) S.cat = 'すべて';
+  $('#cats').innerHTML = cats.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === S.cat}">${esc(c)}</button>`).join('');
+}
+function renderHistory() {
+  const rows = [...S.posts].sort((a, b) => b.at.localeCompare(a.at));
+  $('#histCount').textContent = rows.length ? `${rows.length}件の記録` : 'まだ記録はありません。投稿したら「投稿したので記録」を押してください。';
+  $('#histBody').innerHTML = rows.map(p => `<tr>
+    <td>${esc(p.at.slice(0, 16).replace('T', ' '))}</td>
+    <td>${p.platform === 'x' ? 'X' : 'Bluesky'}</td>
+    <td>${esc(p.title)}</td>
+    <td><button class="btn sub" data-del="${esc(p.id)}">消す</button></td></tr>`).join('');
+}
+function renderAll() {
+  const hist = S.view === 'history';
+  $('#listView').hidden = hist; $('#historyView').hidden = !hist; $('#filters').hidden = hist;
+  document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === S.view));
+  if (hist) return renderHistory();
+  renderCats(); renderList();
+  if (S.cur) $('#doneBtn').textContent = postedWithin(S.cur.id, 3650).length ? 'もう一度記録する' : '投稿したので記録';
+}
+
+// ── 投稿文シート ────────────────────────────
+function openSheet(it) {
+  S.cur = it;
+  const usable = Object.keys(TEMPLATES).filter(k => TEMPLATES[k].ok(it));
+  if (!usable.includes(S.tpl)) S.tpl = usable[0];
+  $('#sCat').textContent = `${it.dim === '2d' ? '2次元' : '3次元'}・${it.cat}`;
+  $('#sTitle').textContent = it.title;
+  $('#sMeta').textContent = [it.credit.join('、'), it.price ? priceLine(it) : '', endLine(it) ? 'セール' + endLine(it) : ''].filter(Boolean).join(' ／ ');
+  $('#tpls').innerHTML = usable.map(k => `<button data-tpl="${k}" aria-pressed="${k === S.tpl}">${TEMPLATES[k].name}</button>`).join('');
+  $('#samples').innerHTML = it.samples.map((u, i) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">画像${i + 1}</a>` : '').join('') || '<span class="note">サンプル画像はありません</span>';
+  $('#pages').innerHTML = [safeUrl(it.aff) ? `<a href="${esc(it.aff)}" target="_blank" rel="noopener">作品ページ（アフィリンク）</a>` : ''].join('');
+  regen();
+  $('#sheet').classList.add('open');
+  renderAll();
+}
+function regen() { $('#text').value = compose(S.cur, S.tpl, S.platform); updateCount(); }
+function updateCount() {
+  const t = $('#text').value, n = lenOf(t, S.platform), max = LIMITS[S.platform];
+  const el = $('#cnt');
+  el.textContent = `${n} / ${max}${S.platform === 'x' ? '（全角は2・URLは23で計算）' : ''}`;
+  el.classList.toggle('over', n > max);
+  const enc = encodeURIComponent(t);
+  $('#openBtn').href = S.platform === 'x' ? `https://x.com/intent/post?text=${enc}` : `https://bsky.app/intent/compose?text=${enc}`;
+  $('#openBtn').textContent = S.platform === 'x' ? 'Xの投稿画面を開く' : 'Blueskyの投稿画面を開く';
+  document.querySelectorAll('#platforms button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.platform));
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+const localIso = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+
+// ── 操作 ────────────────────────────────
+$('#views').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.view; S.shown = PAGE; save(); renderAll(); });
+$('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.cat = b.dataset.cat; S.shown = PAGE; save(); renderAll(); });
+['#q', '#sort', '#saleOnly', '#hidePosted'].forEach(s => $(s).addEventListener('input', () => { S.shown = PAGE; save(); renderList(); }));
+$('#moreBtn').addEventListener('click', () => { S.shown += PAGE; renderList(); });
+$('#list').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(S.items.find(i => i.id === b.dataset.open)); });
+$('#histBody').addEventListener('click', async e => { const b = e.target.closest('[data-del]'); if (!b) return; try { await removePost(b.dataset.del); toast('記録を消しました'); } catch { toast('消せませんでした'); } });
+$('#closeBtn').addEventListener('click', () => { $('#sheet').classList.remove('open'); S.cur = null; });
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('#sheet').classList.remove('open'); S.cur = null; } });
+$('#platforms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.platform = b.dataset.p; save(); regen(); });
+$('#tpls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tpl = b.dataset.tpl; document.querySelectorAll('#tpls button').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); regen(); });
+$('#text').addEventListener('input', updateCount);
+$('#regen').addEventListener('click', regen);
+$('#copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('#text').value); toast('コピーしました'); }
+  catch { $('#text').select(); toast('コピーできませんでした。文面を長押ししてコピーしてください'); }
+});
+$('#doneBtn').addEventListener('click', async () => {
+  const it = S.cur; if (!it) return;
+  try {
+    await addPost({ cid: it.id, title: it.title, dim: it.dim, platform: S.platform, at: localIso(), text: $('#text').value });
+    toast('投稿を記録しました');
+  } catch { toast('記録できませんでした'); }
+});
+
+// ── 絞り込みの記憶 ────────────────────────────
+const PREF = 'affi-prefs-v1';
+function save() {
+  try { localStorage.setItem(PREF, JSON.stringify({ view: S.view, cat: S.cat, platform: S.platform, tpl: S.tpl, q: $('#q').value, sort: $('#sort').value, sale: $('#saleOnly').checked, hide: $('#hidePosted').checked })); } catch {}
+}
+function restore(p) {
+  if (!p) return;
+  Object.assign(S, { view: p.view || S.view, cat: p.cat || S.cat, platform: p.platform || S.platform, tpl: p.tpl || S.tpl });
+  if (p.q != null) $('#q').value = p.q;
+  if (p.sort) $('#sort').value = p.sort;
+  if (p.sale != null) $('#saleOnly').checked = p.sale;
+  if (p.hide != null) $('#hidePosted').checked = p.hide;
+}
+try { restore(JSON.parse(localStorage.getItem(PREF) || 'null')); } catch {}
+window.claude?.hot?.snapshot?.(() => ({ view: S.view, cat: S.cat, platform: S.platform, tpl: S.tpl, q: $('#q').value, sort: $('#sort').value, sale: $('#saleOnly').checked, hide: $('#hidePosted').checked, open: S.cur?.id || '', text: S.cur ? $('#text').value : '' }));
+
+// ── 起動 ────────────────────────────────
+S.posts = lsLoad();
+fetch('candidates.json').then(r => r.json()).then(d => {
+  S.items = d.items || [];
+  $('#gen').textContent = `作品データ ${d.generated_at} 時点・${S.items.length}作品（除外条件に当たる作品は入っていません）`;
+  const boot = h => {
+    restore(h);
+    renderAll();
+    if (h?.open) { const it = S.items.find(i => i.id === h.open); if (it) { openSheet(it); if (h.text) { $('#text').value = h.text; updateCount(); } } }
+  };
+  window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}).catch(() => { $('#gen').textContent = '作品データを読み込めませんでした。ページを開き直してください。'; });
+connectDb();
+}
+</script>
+</body>
+</html>

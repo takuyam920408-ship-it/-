@@ -1,0 +1,184 @@
+"""FANZA の投稿候補を DMM アフィリエイト API から集めて candidates.json に書き出す。
+
+スマホ用の投稿ページ（index.html）は外部の API を直接呼べないので、
+このスクリプトで候補を作り、ページと一緒に公開する。
+
+    python3 build_data.py            # candidates.json を書き出す
+
+認証情報は環境変数 DMM_API_ID / DMM_AFFILIATE_ID から読む。
+標準ライブラリだけで動く（定期実行のセッションでもそのまま使えるように）。
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+API = "https://api.dmm.com/affiliate/v3/ItemList"
+OUT = Path(__file__).resolve().parent / "candidates.json"
+JST = timezone(timedelta(hours=9))
+
+# (次元, 表示名, service, floor)
+CATEGORIES = [
+    ("2d", "同人", "doujin", "digital_doujin"),
+    ("2d", "コミック", "ebook", "comic"),
+    ("2d", "アニメ", "digital", "anime"),
+    ("3d", "ビデオ", "digital", "videoa"),
+    ("3d", "素人", "digital", "videoc"),
+]
+PAGES = 2          # 1ページ100件。人気順で上位200件ずつ見る
+MAX_SAMPLES = 6
+MAX_GENRES = 10
+
+# 投稿しない作品。ジャンル名にこの語を含むものは外す。
+# 未成年に見えるもの・合意のないもの・違法行為を連想させるもの・男性向けでないもの。
+NG_GENRES = [
+    "ロリ", "少女", "学園", "制服", "女子校生", "学生", "セーラー", "ブレザー",
+    "スクール水着", "体操着", "ランドセル", "園児", "つるぺた", "ミニ系", "妹", "近親",
+    "レイプ", "無理やり", "強制", "凌辱", "陵辱", "鬼畜", "監禁", "拘束", "調教",
+    "催眠", "睡眠", "時間停止", "痴漢", "盗撮", "のぞき", "輪姦", "奴隷", "獣姦",
+    "異種姦", "スカトロ", "脱糞", "嘔吐", "リョナ", "拷問", "女性向け", "ボーイズラブ",
+    "ティーンズラブ", "男性受け", "ショタ", "辱め", "寝取られ", "NTR", "常識改変",
+]
+NG_TITLE = [
+    "JK", "J〇", "J●", "女子校", "女子高", "生徒", "教室", "学園", "制服", "催眠",
+    "レイプ", "痴漢", "盗撮", "犯され", "寝取", "妹", "常識改変", "洗脳",
+]
+
+
+def _num(value) -> int | None:
+    digits = re.sub(r"\D", "", str(value or ""))
+    return int(digits) if digits else None
+
+
+def _names(info: dict, key: str) -> list[str]:
+    node = info.get(key) or []
+    if isinstance(node, dict):
+        node = [node]
+    return [n["name"] for n in node if isinstance(n, dict) and n.get("name")]
+
+
+def fetch(service: str, floor: str, offset: int) -> list[dict]:
+    api_id = re.sub(r"[（）()\s]", "", os.environ.get("DMM_API_ID", ""))
+    affiliate_id = os.environ.get("DMM_AFFILIATE_ID", "").strip()
+    if not api_id or not affiliate_id:
+        sys.exit("環境変数 DMM_API_ID と DMM_AFFILIATE_ID を設定してください。")
+    query = urllib.parse.urlencode({
+        "api_id": api_id, "affiliate_id": affiliate_id, "site": "FANZA",
+        "service": service, "floor": floor, "hits": 100, "offset": offset,
+        "sort": "rank", "output": "json",
+    })
+    with urllib.request.urlopen(f"{API}?{query}", timeout=30) as resp:
+        data = json.load(resp)
+    result = data.get("result") or {}
+    if result.get("status") not in (200, "200"):
+        raise RuntimeError(f"{service}/{floor}: {result.get('message')}")
+    items = result.get("items") or []
+    return items if isinstance(items, list) else [items]
+
+
+def ng_reason(title: str, genres: list[str]) -> str:
+    for g in genres:
+        for word in NG_GENRES:
+            if word in g:
+                return f"ジャンル「{g}」"
+    for word in NG_TITLE:
+        if word in title:
+            return f"タイトルに「{word}」"
+    return ""
+
+
+def parse(raw: dict, dim: str, label: str, now: datetime) -> dict:
+    info = raw.get("iteminfo") or {}
+    prices = raw.get("prices") or {}
+    price, list_price = _num(prices.get("price")), _num(prices.get("list_price"))
+    campaign = (raw.get("campaign") or [None])[0] or {}
+    discount = 0
+    if price and list_price and price < list_price:
+        discount = round((1 - price / list_price) * 100)
+    review = raw.get("review") or {}
+    samples_node = raw.get("sampleImageURL") or {}
+    samples = (samples_node.get("sample_l") or samples_node.get("sample_s") or {}).get("image") or []
+    if dim == "2d":
+        credit = (_names(info, "author") or _names(info, "maker") or _names(info, "manufacture"))
+    else:
+        credit = _names(info, "actress") or _names(info, "maker")
+    return {
+        "id": raw.get("content_id", ""),
+        "dim": dim,
+        "cat": label,
+        "title": raw.get("title", ""),
+        "credit": credit[:3],
+        "maker": (_names(info, "maker") or _names(info, "manufacture") or [""])[0],
+        "date": (raw.get("date") or "")[:10],
+        "genres": _names(info, "genre")[:MAX_GENRES],
+        "price": price,
+        "list_price": list_price,
+        "price_from": str(prices.get("price", "")).endswith("~"),
+        "discount": discount,
+        "campaign": campaign.get("title", ""),
+        "campaign_end": (campaign.get("date_end") or "")[:16],
+        "rating": float(review.get("average") or 0),
+        "reviews": int(review.get("count") or 0),
+        "url": raw.get("URL", ""),
+        "aff": raw.get("affiliateURL", ""),
+        "samples": [u for u in samples if isinstance(u, str)][:MAX_SAMPLES],
+    }
+
+
+def score(item: dict, now: datetime) -> float:
+    """並べ替えの目安。レビューの厚み×平均点を軸に、セールと新しさを足す。"""
+    s = math.log1p(item["reviews"]) * item["rating"] * 4
+    s += item["discount"] * 0.5
+    if item["campaign_end"]:
+        try:
+            end = datetime.strptime(item["campaign_end"], "%Y-%m-%d %H:%M").replace(tzinfo=JST)
+            if end - now <= timedelta(days=2):
+                s += 8  # 終わりかけのセールは今出す価値が高い
+        except ValueError:
+            pass
+    try:
+        released = datetime.strptime(item["date"], "%Y-%m-%d").replace(tzinfo=JST)
+        if timedelta(0) <= now - released <= timedelta(days=30):
+            s += 6
+    except ValueError:
+        pass
+    return round(s, 1)
+
+
+def main() -> None:
+    now = datetime.now(JST)
+    items: dict[str, dict] = {}
+    dropped: dict[str, int] = {}
+    for dim, label, service, floor in CATEGORIES:
+        for page in range(PAGES):
+            for raw in fetch(service, floor, 1 + page * 100):
+                item = parse(raw, dim, label, now)
+                if not item["id"] or not item["aff"]:
+                    continue
+                reason = ng_reason(item["title"], item["genres"])
+                if reason:
+                    dropped[label] = dropped.get(label, 0) + 1
+                    continue
+                item["score"] = score(item, now)
+                items.setdefault(item["id"], item)
+    ordered = sorted(items.values(), key=lambda x: -x["score"])
+    OUT.write_text(json.dumps({
+        "generated_at": now.strftime("%Y-%m-%d %H:%M"),
+        "dropped": dropped,
+        "items": ordered,
+    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    counts = {}
+    for it in ordered:
+        counts[it["cat"]] = counts.get(it["cat"], 0) + 1
+    print(f"{OUT.name}: {len(ordered)}件 {counts} / 除外 {dropped}")
+
+
+if __name__ == "__main__":
+    main()
