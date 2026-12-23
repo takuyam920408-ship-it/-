@@ -69,16 +69,17 @@ def _names(info: dict, key: str) -> list[str]:
     return [n["name"] for n in node if isinstance(n, dict) and n.get("name")]
 
 
-def fetch(service: str, floor: str, offset: int) -> list[dict]:
+def fetch(service: str, floor: str, offset: int, cid: str = "") -> list[dict]:
     api_id = re.sub(r"[（）()\s]", "", os.environ.get("DMM_API_ID", ""))
     affiliate_id = os.environ.get("DMM_AFFILIATE_ID", "").strip()
     if not api_id or not affiliate_id:
         sys.exit("環境変数 DMM_API_ID と DMM_AFFILIATE_ID を設定してください。")
-    query = urllib.parse.urlencode({
+    params = {
         "api_id": api_id, "affiliate_id": affiliate_id, "site": "FANZA",
         "service": service, "floor": floor, "hits": 100, "offset": offset,
-        "sort": "rank", "output": "json",
-    })
+        "sort": "rank", "cid": cid, "output": "json",
+    }
+    query = urllib.parse.urlencode({k: v for k, v in params.items() if v != ""})
     with urllib.request.urlopen(f"{API}?{query}", timeout=30) as resp:
         data = json.load(resp)
     result = data.get("result") or {}
@@ -157,6 +158,49 @@ def score(item: dict, now: datetime) -> float:
     return round(s, 1)
 
 
+SHORTS = Path(__file__).resolve().parent / "shorts.json"
+# ショートで紹介した作品の、service コードからカテゴリ名へ
+SHORT_LABELS = {"ebook": "コミック", "doujin": "同人", "digital": "アニメ"}
+
+
+def add_shorts(items: dict[str, dict], now: datetime) -> int:
+    """ショートで紹介済みの作品を、YouTube のタイトル（切り口）つきで候補に入れる。
+
+    X の投稿はショートの概要欄から飛んでくる人が読むので、訴求文は
+    ショートと同じ切り口にそろえる。人気順の上位に入っていない作品も取りにいく。
+    """
+    if not SHORTS.exists():
+        return 0
+    added = 0
+    for entry in json.loads(SHORTS.read_text(encoding="utf-8")):
+        cid, yt = entry.get("cid", ""), entry.get("yt", "")
+        if not cid or not yt:
+            continue
+        if cid in items:
+            items[cid]["yt"] = yt
+            added += 1
+            continue
+        try:
+            raws = fetch("", "", 1, cid)
+        except Exception as exc:
+            print(f"紹介済み {cid} を取得できませんでした: {exc}")
+            continue
+        if not raws:
+            print(f"紹介済み {cid} が見つかりませんでした（販売終了の可能性）")
+            continue
+        raw = raws[0]
+        item = parse(raw, "2d", SHORT_LABELS.get(raw.get("service_code", ""), "コミック"), now)
+        reason = ng_reason(item["title"], item["genres"])
+        if reason:
+            print(f"紹介済み {cid} は除外条件（{reason}）に当たるので入れません")
+            continue
+        item["yt"] = yt
+        item["score"] = score(item, now)
+        items[cid] = item
+        added += 1
+    return added
+
+
 SHORT_CACHE = Path(__file__).resolve().parent / "shortlinks.json"
 SHORTEN_API = "https://xgd.io/V1/shorten"
 SHORTEN_PER_RUN = 150   # 1回の実行で新しく短縮する上限（API の回数制限に配慮）
@@ -214,6 +258,7 @@ def main() -> None:
                     continue
                 item["score"] = score(item, now)
                 items.setdefault(item["id"], item)
+    shorts = add_shorts(items, now)
     ordered = sorted(items.values(), key=lambda x: -x["score"])
     made = shorten_all(ordered)
     OUT.write_text(json.dumps({
@@ -224,8 +269,9 @@ def main() -> None:
     counts = {}
     for it in ordered:
         counts[it["cat"]] = counts.get(it["cat"], 0) + 1
-    shorts = sum(1 for it in ordered if it.get("short"))
-    print(f"{OUT.name}: {len(ordered)}件 {counts} / 除外 {dropped} / 短縮リンク {shorts}件（今回 {made}件）")
+    short_links = sum(1 for it in ordered if it.get("short"))
+    print(f"{OUT.name}: {len(ordered)}件 {counts} / 除外 {dropped} / ショート紹介済み {shorts}件"
+          f" / 短縮リンク {short_links}件（今回 {made}件）")
 
 
 if __name__ == "__main__":

@@ -186,6 +186,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 const PAGE = 40;
+const SHORT_CAT = 'ショートで紹介済み';
 const LIMITS = { x: 280, bsky: 300 };
 
 const S = { items: [], view: '2d', cat: 'すべて', shown: PAGE, posts: [], links: {}, ai: {}, hooks: [], cur: null, platform: 'x', tpl: 0, db: null, sample: null };
@@ -294,41 +295,70 @@ const SCENES = [[['温泉', '旅館'], '温泉旅行'], [['同棲'], '同棲'], 
 const pick = (it, table) => (table.find(([w]) => has(it, ...w)) || [])[1] || '';
 
 function hooks(it) {
+  // 漫画紹介ショート（manga-shoukai-daihon スキル 4章）と同じ切り口にする。
+  // ショートで紹介済みなら、YouTube のタイトルをそのまま1案目に置く。
   const role = pick(it, ROLES), mod = pick(it, MODS), scene = pick(it, SCENES);
   const who = it.dim === '3d' && it.credit[0] ? it.credit[0] : (role ? (mod && !mod.includes(role) ? mod : '') + role : '');
-  const wild = has(it, '痴女', '淫乱', 'ビッチ', '女性優位', '逆転', '誘惑'); // 「意外な一面」にあたるタグ
+  const wild = has(it, '痴女', '淫乱', 'ビッチ', '女性優位', '逆転', '誘惑');   // 意外な一面（攻め）
+  const sweet = has(it, 'ラブラブ', 'あまあま', '純愛', 'イチャ');            // 意外な一面（甘さ）
+  const tsun = has(it, 'ツンデレ');
   const out = [];
-  if (who && wild) out.push(`${who}の本性がヤバすぎた`);
-  if (who && scene) out.push(`${who}と${scene}した結果`);
-  if (who) out.push(`${who}が最高すぎた`);
-  if (who && wild) out.push(`【悲報】${who}、攻めすぎる`);
+  if (it.yt) out.push(it.yt);
+  if (who) {
+    // 〔属性〕の〔秘密・裏の顔〕がヤバすぎた
+    if (wild) out.push(`${who}の裏の顔がヤバすぎた`);
+    if (tsun) out.push(`ツンツンな${role || who}がデレすぎた`);
+    // 〔行動〕したら最高すぎた／〔状況〕した結果
+    if (scene) out.push(`${who}と${scene}したら最高すぎた`, `${who}と${scene}した結果`);
+    if (sweet) out.push(`${who}に甘やかされたら最高すぎた`);
+    // 【悲報】〔属性〕が〜
+    if (wild) out.push(`【悲報】${who}、攻めすぎる`);
+    if (sweet) out.push(`【悲報】${who}、甘すぎる`);
+    // 漫画ムラ型「〜なワイ」
+    if (wild) out.push(`${who}に逆らえないワイ`);
+    if (sweet) out.push(`${who}に溺愛されるワイ`);
+    if (has(it, 'ハーレム')) out.push('ハーレムになったワイ');
+    out.push(`${who}が最高すぎた`);
+  }
   // タグに属性がないときは、タイトルの主題（「〜」や括弧より前）を使う
   const main = it.title.split(/[〜～【\[（(]|\s/)[0].trim();
   if (!who && it.dim === '2d' && main.length >= 3 && main.length <= 16) out.push(`${main}がヤバすぎた`);
-  if (it.reviews >= 30) out.push(`レビュー${it.reviews}件の${who || it.cat}がヤバすぎた`);
-  if (it.discount >= 50) out.push(`${who || 'この' + it.cat}が${it.discount}%OFFは安すぎた`);
   if (!out.length) out.push(`この${it.cat}が最高すぎた`);
-  return [...new Set(out)];
+  return [...new Set(out)].map(safeWords);
 }
-// Claude に頼むときの指示。ベンチマークの実例と型をそのまま渡す
+// 漫画紹介スキル 8章の言い換え。投稿文にも同じルールを使う
+const safeWords = t => t.replace(/エロ/g, '江戸').replace(/えっち|エッチ/g, 'ムホホ');
+
+// Claude に頼むときの指示。漫画紹介スキルのタイトルの型・実例・言い換えをそのまま渡す
 const BENCH = ['大きすぎるお母さんの秘密がヤバすぎた', '別の男を作った彼女を教育したら最高すぎた', '完璧ヒロインの裏の顔が気持ちよすぎた',
   '引きこもりを更正させる施設がヤバすぎた', '【悲報】天才博士の発明方法がとんでもなさすぎる', '彼女と別れられないワイ',
-  '鉄壁の女上司の裏の顔が可愛すぎた', 'ハズレだと思ったら…', 'ただの勝ち組'];
+  '鉄壁の女上司の裏の顔が可愛すぎた', '職場のギャルの提案が神すぎた', '恐い先輩が可愛すぎた', '美人に頼られたワイ', 'ハズレだと思ったら…'];
 function aiPrompt(it) {
-  return `あなたはSNSで漫画・動画を紹介する投稿の訴求文を書く担当です。
-次の作品について、X/Blueskyの投稿の1行目に置く訴求文を5案、JSONの文字列配列だけで返してください。
+  return `あなたは漫画紹介ショート（YouTube）のタイトルを書く担当です。同じ切り口で、X/Blueskyの投稿の1行目に置く訴求文を作ります。
+次の作品について、訴求文を5案、JSONの文字列配列だけで返してください。
 
-# ベンチマーク（よく伸びた紹介ショートのタイトル。この型と長さをまねる）
+# タイトルの型（漫画紹介ショートと同じ）
+- 〔属性キャラ〕の〔秘密・裏の顔〕がヤバすぎた
+- 〔行動〕したら最高すぎた
+- 〔状況〕した結果
+- 【悲報】〔属性キャラ〕が〜されてしまう…
+- 漫画ムラ型：「〜なワイ」「〜なワイ 〜してしまう」や、さらに短い一言（「ただの勝ち組」「ハズレだと思ったら…」）
+
+# 実例（伸びたタイトルと、このチャンネルで使ったタイトル）
 ${BENCH.map(b => '- ' + b).join('\n')}
-伸びた理由は言葉選びではなく「属性 × 意外な一面」が一目で分かること。文字数は中央値14字、長くても22字。
-型の例：〔属性〕の〔秘密・裏の顔〕がヤバすぎた／〔行動〕したら最高すぎた／〔状況〕した結果／【悲報】〔属性〕が〜／〜なワイ
+
+# 切り口の決め方
+- 言葉選びより「属性 × 意外な一面」のギャップが一目で伝わるかを優先する。反対の要素をぶつけると強い（例：鉄壁の上司 × 可愛すぎた）
+- 平凡な男が得をする話、秘密がバレる・条件を出される・立場が逆転するなど、話が動く出来事があれば軸にする
+- 文字数は中央値14字。長くても22字
+- 強い言葉（ヤバすぎた・最高すぎた）を使うなら、それに見合う中身がタイトルかタグにあること（釣りにしない）
 
 # 守ること
 - 1案は1行。改行・ハッシュタグ・URL・絵文字は入れない
 - 作品のタイトルとタグから言えることだけを使う。タイトルとタグにない設定・展開・結末を作らない
-- 露骨な性的表現や性器・行為の名前は使わず、匂わせまでにする。「エロ」という語も使わない
+- 性的な含みは匂わせまで。露骨な言葉は使わない。「エロ」は「江戸」、「えっち」は「ムホホ」に言い換える
 - 未成年・学生を連想させる言葉、合意のない行為を連想させる言葉は使わない
-- 5案は型をばらけさせる${it.dim === '3d' && it.credit[0] ? `\n- 出演者名「${it.credit[0]}」を入れた案を1〜2個含める` : ''}
+- 5案は型をばらけさせる${it.yt ? `\n- この作品はショートで「${it.yt}」というタイトルで紹介済み。1案目はこのタイトルそのまま、残りは同じ切り口の言い換えにする` : ''}${it.dim === '3d' && it.credit[0] ? `\n- 出演者名「${it.credit[0]}」を入れた案を1〜2個含める` : ''}
 
 # 作品
 カテゴリ：${it.dim === '2d' ? '2次元' : '3次元'}・${it.cat}
@@ -350,7 +380,7 @@ function filtered() {
   const sale = $('#saleOnly').checked, hide = $('#hidePosted').checked;
   const key = $('#sort').value;
   const rows = S.items.filter(it => it.dim === S.view
-    && (S.cat === 'すべて' || it.cat === S.cat)
+    && (S.cat === 'すべて' || it.cat === S.cat || (S.cat === SHORT_CAT && it.yt))
     && (!sale || it.discount > 0)
     && (!hide || !postedWithin(it.id, 30).length)
     && (!q || (it.title + it.credit.join(' ') + it.maker).toLowerCase().includes(q)));
@@ -363,6 +393,7 @@ function card(it) {
   return `<li class="item">
     <div class="meta">${esc(it.cat)}${it.credit.length ? '・' + esc(it.credit.join('、')) : ''}</div>
     <h3>${esc(it.title)}</h3>
+    ${it.yt ? `<div class="end">ショート：${esc(it.yt)}</div>` : ''}
     ${it.price ? `<div class="price">${it.discount ? `<span class="off">${it.discount}%OFF</span>` : ''}<b>${yen(it.price)}円${it.price_from ? '〜' : ''}</b>${it.discount ? `<span class="del">${yen(it.list_price)}円</span>` : ''}</div>` : ''}
     ${endLine(it) ? `<div class="end">セール ${esc(endLine(it))}</div>` : ''}
     <div class="meta">${it.reviews ? `★${it.rating.toFixed(2)}（${it.reviews}件）・` : ''}${esc(it.date)}発売</div>
@@ -378,7 +409,8 @@ function renderList() {
   $('#moreBtn').hidden = rows.length <= S.shown;
 }
 function renderCats() {
-  const cats = ['すべて', ...new Set(S.items.filter(i => i.dim === S.view).map(i => i.cat))];
+  const mine = S.items.filter(i => i.dim === S.view);
+  const cats = ['すべて', ...(mine.some(i => i.yt) ? [SHORT_CAT] : []), ...new Set(mine.map(i => i.cat))];
   if (!cats.includes(S.cat)) S.cat = 'すべて';
   $('#cats').innerHTML = cats.map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${c === S.cat}">${esc(c)}</button>`).join('');
 }
