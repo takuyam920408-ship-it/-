@@ -136,7 +136,7 @@ h4{margin:14px 0 6px;font-size:14px;color:var(--mut);font-weight:500}
       <button data-p="bsky" aria-pressed="false">Bluesky</button>
     </div>
 
-    <h4>訴求文（1行。タップで選ぶ）</h4>
+    <h4 id="hookHead">訴求文（1行。タップで選ぶ）</h4>
     <div class="seg" id="tpls"></div>
     <div class="row">
       <label><input type="checkbox" id="withSale" checked> セール中なら割引を添える</label>
@@ -294,7 +294,31 @@ const SCENES = [[['温泉', '旅館'], '温泉旅行'], [['同棲'], '同棲'], 
   [['コスプレ'], 'コスプレ'], [['水着'], '海'], [['ハーレム'], 'ハーレム生活'], [['オフィス', '職場'], '残業']];
 const pick = (it, table) => (table.find(([w]) => has(it, ...w)) || [])[1] || '';
 
+// 3次元は口調を分ける。物語の切り口ではなく、出演者の魅力と作品の売り
+// （デビュー・解禁・引退・VR・セール・評価）を軸にした、ファン目線の短い一言にする。
+function hooks3d(it) {
+  const name = it.credit[0] || '';
+  const role = pick(it, ROLES), mod = pick(it, MODS);
+  const who = name || (role ? (mod && !mod.includes(role) ? mod : '') + role : '');
+  const t = it.title, out = [];
+  if (!who) return [`この${it.cat}作品、レベル高すぎる`];
+  if (/デビュー|新人/.test(t)) out.push(`${who}のデビュー作、新人離れしすぎ`);
+  if (/解禁/.test(t)) out.push(`${who}、ついに解禁…`);
+  if (/引退|ラスト|卒業/.test(t)) out.push(`${who}のラスト作、見逃せない`);
+  if (/VR/.test(t) || has(it, 'VR')) out.push(`${who}がVRで目の前に…反則`);
+  if (has(it, '痴女', '女性優位', '淫乱')) out.push(`攻める${who}が強すぎる`);
+  // 「〜役」と言えるのは役柄になる属性だけ（アイドル・グラドルなどは本人の肩書きなので外す）
+  const CAST = ['女上司', '未亡人', '人妻', '女医', 'ナース', '家庭教師', 'OL', '先輩', 'メイド', 'シスター', 'お隣さん'];
+  if (name && CAST.includes(role)) out.push(`${role}役の${name}、色気が反則`);
+  if (has(it, '巨乳', '爆乳', 'スレンダー', '美脚', '美尻')) out.push(`${who}のスタイル、反則すぎる`);
+  if (it.reviews >= 30 && it.rating >= 4.3) out.push(`★${it.rating.toFixed(1)}・レビュー${it.reviews}件の${who}作品`);
+  if (it.discount >= 30) out.push(`${who}の人気作が${it.discount}%OFFは今だけ`);
+  out.push(`${who}、今日の一本はこれ`);
+  return [...new Set(out)].map(safeWords);
+}
+
 function hooks(it) {
+  if (it.dim === '3d') return hooks3d(it);
   // 漫画紹介ショート（manga-shoukai-daihon スキル 4章）と同じ切り口にする。
   // ショートで紹介済みなら、YouTube のタイトルをそのまま1案目に置く。
   const role = pick(it, ROLES), mod = pick(it, MODS), scene = pick(it, SCENES);
@@ -333,7 +357,32 @@ const safeWords = t => t.replace(/エロ/g, '江戸').replace(/えっち|エッ�
 const BENCH = ['大きすぎるお母さんの秘密がヤバすぎた', '別の男を作った彼女を教育したら最高すぎた', '完璧ヒロインの裏の顔が気持ちよすぎた',
   '引きこもりを更正させる施設がヤバすぎた', '【悲報】天才博士の発明方法がとんでもなさすぎる', '彼女と別れられないワイ',
   '鉄壁の女上司の裏の顔が可愛すぎた', '職場のギャルの提案が神すぎた', '恐い先輩が可愛すぎた', '美人に頼られたワイ', 'ハズレだと思ったら…'];
+function aiPrompt3d(it) {
+  return `あなたはSNSで実写の動画作品を紹介する投稿の訴求文を書く担当です。
+次の作品について、X/Blueskyの投稿の1行目に置く訴求文を5案、JSONの文字列配列だけで返してください。
+
+# 口調
+- 物語の切り口ではなく、出演者の魅力と作品の売り（デビュー・解禁・引退・VR・セール・高評価など、タイトルとタグにあるもの）を軸にする
+- ファンが友だちにすすめるような短い一言。漫画紹介のような「〜なワイ」「〜した結果」は使わない
+- 例：「〇〇のデビュー作、新人離れしすぎ」「〇〇、ついに解禁…」「〇〇がVRで目の前に…反則」「攻める〇〇が強すぎる」「〇〇の人気作が50%OFFは今だけ」
+- 文字数は12〜22字
+
+# 守ること
+- 1案は1行。改行・ハッシュタグ・URL・絵文字は入れない
+- 作品のタイトルとタグから言えることだけを使う。ないことを書かない
+- 性的な含みは匂わせまで。露骨な言葉や体の部位・行為の名前は使わない。「エロ」は「江戸」、「えっち」は「ムホホ」に言い換える
+- 未成年・学生を連想させる言葉、合意のない行為を連想させる言葉は使わない
+- 5案は切り口をばらけさせる${it.credit[0] ? `\n- 出演者名「${it.credit[0]}」を3案以上に入れる` : ''}
+
+# 作品
+カテゴリ：3次元・${it.cat}
+タイトル：${it.title}
+タグ：${it.genres.join('、')}
+${it.credit.length ? '出演：' + it.credit.join('、') : ''}
+${it.reviews ? `レビュー：★${it.rating.toFixed(2)}（${it.reviews}件）` : ''}${it.discount ? `\nセール：${it.discount}%OFF` : ''}`;
+}
 function aiPrompt(it) {
+  if (it.dim === '3d') return aiPrompt3d(it);
   return `あなたは漫画紹介ショート（YouTube）のタイトルを書く担当です。同じ切り口で、X/Blueskyの投稿の1行目に置く訴求文を作ります。
 次の作品について、訴求文を5案、JSONの文字列配列だけで返してください。
 
@@ -358,7 +407,7 @@ ${BENCH.map(b => '- ' + b).join('\n')}
 - 作品のタイトルとタグから言えることだけを使う。タイトルとタグにない設定・展開・結末を作らない
 - 性的な含みは匂わせまで。露骨な言葉は使わない。「エロ」は「江戸」、「えっち」は「ムホホ」に言い換える
 - 未成年・学生を連想させる言葉、合意のない行為を連想させる言葉は使わない
-- 5案は型をばらけさせる${it.yt ? `\n- この作品はショートで「${it.yt}」というタイトルで紹介済み。1案目はこのタイトルそのまま、残りは同じ切り口の言い換えにする` : ''}${it.dim === '3d' && it.credit[0] ? `\n- 出演者名「${it.credit[0]}」を入れた案を1〜2個含める` : ''}
+- 5案は型をばらけさせる${it.yt ? `\n- この作品はショートで「${it.yt}」というタイトルで紹介済み。1案目はこのタイトルそのまま、残りは同じ切り口の言い換えにする` : ''}
 
 # 作品
 カテゴリ：${it.dim === '2d' ? '2次元' : '3次元'}・${it.cat}
@@ -436,6 +485,8 @@ function renderAll() {
 function openSheet(it) {
   S.cur = it;
   S.hooks = [...new Set([...(S.ai[it.id] || []), ...hooks(it)])]; S.tpl = 0;
+  $('#hookHead').textContent = it.dim === '3d' ? '訴求文（1行。出演者と作品の売りが軸）' : '訴求文（1行。漫画紹介ショートと同じ切り口）';
+  $('#aiBtn').textContent = it.dim === '3d' ? 'Claudeに3次元向けの案を出してもらう' : 'Claudeに漫画紹介と同じ切り口の案を出してもらう';
   $('#aiNote').textContent = S.ai[it.id] ? `Claudeの案 ${S.ai[it.id].length}件を先頭に出しています` : '';
   $('#sCat').textContent = `${it.dim === '2d' ? '2次元' : '3次元'}・${it.cat}`;
   $('#sTitle').textContent = it.title;
