@@ -49,6 +49,11 @@ NG_GENRES = [
 NG_TITLE = [
     "JK", "J〇", "J●", "女子校", "女子高", "生徒", "教室", "学園", "制服", "催眠",
     "レイプ", "痴漢", "盗撮", "犯され", "寝取", "妹", "常識改変", "洗脳",
+    "少女", "ロリ", "メスガキ", "催●", "催〇", "催○", "性指導", "レ●プ", "レ〇プ", "痴●", "盗●",
+    "レ○プ", "犯●", "犯〇", "犯○", "輪●", "輪〇", "輪○", "泥●", "泥酔", "奴●", "奴〇", "強●", "強〇",
+    "監禁", "媚薬", "ストーカー", "復讐", "言いなり", "いいなり", "させられ", "ブルマ", "部員", "部活",
+    "陸上部", "附属", "女子大生",
+    "学生", "受験", "水泳部", "●リ", "〇リ", "○リ", "受胎",
 ]
 
 
@@ -108,7 +113,7 @@ def parse(raw: dict, dim: str, label: str, now: datetime) -> dict:
     if dim == "2d":
         credit = (_names(info, "author") or _names(info, "maker") or _names(info, "manufacture"))
     else:
-        credit = _names(info, "actress") or _names(info, "maker")
+        credit = _names(info, "actress")  # 3次元は出演者だけ。メーカー名を人の名前として扱わない
     return {
         "id": raw.get("content_id", ""),
         "dim": dim,

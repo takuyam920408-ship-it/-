@@ -136,8 +136,15 @@ h4{margin:14px 0 6px;font-size:14px;color:var(--mut);font-weight:500}
       <button data-p="bsky" aria-pressed="false">Bluesky</button>
     </div>
 
-    <h4>文面の型</h4>
+    <h4>訴求文（1行。タップで選ぶ）</h4>
     <div class="seg" id="tpls"></div>
+    <div class="row">
+      <label><input type="checkbox" id="withSale" checked> セール中なら割引を添える</label>
+    </div>
+    <div class="row">
+      <button class="btn sub" id="aiBtn" hidden>Claudeにベンチマーク風の案を出してもらう</button>
+      <span class="meta" id="aiNote"></span>
+    </div>
 
     <h4>リンク</h4>
     <p class="meta" id="linkNow"></p>
@@ -181,7 +188,7 @@ const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 const PAGE = 40;
 const LIMITS = { x: 280, bsky: 300 };
 
-const S = { items: [], view: '2d', cat: 'すべて', shown: PAGE, posts: [], links: {}, cur: null, platform: 'x', tpl: 'sale', db: null };
+const S = { items: [], view: '2d', cat: 'すべて', shown: PAGE, posts: [], links: {}, ai: {}, hooks: [], cur: null, platform: 'x', tpl: 0, db: null, sample: null };
 // 使うリンク：自分で貼った短縮URL → 自動で短縮したURL → 元のアフィリンク
 const linkOf = it => S.links[it.id] || it.short || it.aff;
 
@@ -201,6 +208,9 @@ async function connectDb() {
       S.posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderAll();
     }, () => { $('#storeNote').textContent = '記録を読み込めませんでした。時間をおいて開き直してください。'; });
+    db.collection('hooks').onSnapshot(snap => {
+      S.ai = Object.fromEntries(snap.docs.map(d => [d.id, (d.data().lines || []).filter(x => typeof x === 'string')]));
+    }, () => {});
     db.collection('links').onSnapshot(snap => {
       S.links = Object.fromEntries(snap.docs.map(d => [d.id, d.data().url]).filter(([, u]) => safeUrl(u)));
       if (S.cur) showLink();
@@ -265,27 +275,72 @@ function tags(it) {
   else { t.push('#FANZA'); if (it.credit[0]) t.push(tagify(it.credit[0])); }
   return t.join(' ');
 }
-const TEMPLATES = {
-  sale: { name: 'セール推し', ok: it => it.discount > 0, lines: (it, title) => [
-    `【${it.discount}%OFF】${title}`, `${priceLine(it)}${endLine(it) ? ' ' + endLine(it) : ''}`,
-    it.reviews ? `レビュー${it.reviews}件・平均★${it.rating.toFixed(2)}` : '' ] },
-  review: { name: 'レビュー推し', ok: it => it.reviews >= 5, lines: (it, title) => [
-    `レビュー${it.reviews}件で平均★${it.rating.toFixed(2)}`, title,
-    it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : '' ] },
-  fresh: { name: '新作', ok: it => !!it.date, lines: (it, title) => [
-    `${it.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1/$2')}発売の新作`, title,
-    it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : '' ] },
-  simple: { name: 'シンプル', ok: () => true, lines: (it, title) => [title] },
-};
-function compose(it, tpl, platform) {
-  const t = TEMPLATES[tpl];
-  const build = title => [...t.lines(it, title).filter(Boolean), linkOf(it), tags(it)].join('\n');
-  let title = it.title, text = build(title);
-  // 入り切らないときはタイトルを後ろから縮める
-  while (lenOf(text, platform) > LIMITS[platform] && title.length > 8) {
-    title = title.slice(0, -2).replace(/\s+$/, '');
-    text = build(title + '…');
-  }
+// ── 訴求文（1行）────────────────────────────
+// ベンチマーク（漫画紹介ショートのタイトル約4,200本）の型をまねる。
+// 伸びた型は「属性 × 意外な一面」が一目で分かる短い一言（中央値14字）。
+// 作品にない展開は書かないので、言葉はタグとタイトルにあるものだけから選ぶ。
+const has = (it, ...words) => words.some(w => it.genres.some(g => g.includes(w)) || it.title.includes(w));
+const ROLES = [  // [タグ・タイトルの語, 訴求文での呼び方]
+  [['女上司', '上司'], '女上司'], [['未亡人'], '未亡人'], [['人妻', '主婦'], '人妻'], [['熟女'], '熟女'],
+  [['女医'], '女医'], [['ナース', '看護'], 'ナース'], [['家庭教師'], '家庭教師'], [['OL'], 'OL'],
+  [['先輩'], '先輩'], [['女子大生'], '女子大生'], [['黒ギャル'], '黒ギャル'], [['ギャル'], 'ギャル'],
+  [['グラドル', 'グラビア'], 'グラドル'], [['アイドル', '芸能人'], 'アイドル'], [['メイド'], 'メイド'],
+  [['エルフ'], 'エルフ'], [['シスター'], 'シスター'], [['お姉さん'], 'お姉さん'], [['隣'], 'お隣さん'],
+];
+const MODS = [[['清楚'], '清楚な'], [['地味', '陰キャ'], '地味な'], [['無表情', 'クール'], 'クールな'],
+  [['長身'], '長身の'], [['爆乳'], '爆乳の'], [['巨乳'], '巨乳の'], [['真面目'], '真面目な']];
+const SCENES = [[['温泉', '旅館'], '温泉旅行'], [['同棲'], '同棲'], [['出張'], '出張'], [['マッサージ', 'エステ'], 'マッサージ'],
+  [['コスプレ'], 'コスプレ'], [['水着'], '海'], [['ハーレム'], 'ハーレム生活'], [['オフィス', '職場'], '残業']];
+const pick = (it, table) => (table.find(([w]) => has(it, ...w)) || [])[1] || '';
+
+function hooks(it) {
+  const role = pick(it, ROLES), mod = pick(it, MODS), scene = pick(it, SCENES);
+  const who = it.dim === '3d' && it.credit[0] ? it.credit[0] : (role ? (mod && !mod.includes(role) ? mod : '') + role : '');
+  const wild = has(it, '痴女', '淫乱', 'ビッチ', '女性優位', '逆転', '誘惑'); // 「意外な一面」にあたるタグ
+  const out = [];
+  if (who && wild) out.push(`${who}の本性がヤバすぎた`);
+  if (who && scene) out.push(`${who}と${scene}した結果`);
+  if (who) out.push(`${who}が最高すぎた`);
+  if (who && wild) out.push(`【悲報】${who}、攻めすぎる`);
+  // タグに属性がないときは、タイトルの主題（「〜」や括弧より前）を使う
+  const main = it.title.split(/[〜～【\[（(]|\s/)[0].trim();
+  if (!who && it.dim === '2d' && main.length >= 3 && main.length <= 16) out.push(`${main}がヤバすぎた`);
+  if (it.reviews >= 30) out.push(`レビュー${it.reviews}件の${who || it.cat}がヤバすぎた`);
+  if (it.discount >= 50) out.push(`${who || 'この' + it.cat}が${it.discount}%OFFは安すぎた`);
+  if (!out.length) out.push(`この${it.cat}が最高すぎた`);
+  return [...new Set(out)];
+}
+// Claude に頼むときの指示。ベンチマークの実例と型をそのまま渡す
+const BENCH = ['大きすぎるお母さんの秘密がヤバすぎた', '別の男を作った彼女を教育したら最高すぎた', '完璧ヒロインの裏の顔が気持ちよすぎた',
+  '引きこもりを更正させる施設がヤバすぎた', '【悲報】天才博士の発明方法がとんでもなさすぎる', '彼女と別れられないワイ',
+  '鉄壁の女上司の裏の顔が可愛すぎた', 'ハズレだと思ったら…', 'ただの勝ち組'];
+function aiPrompt(it) {
+  return `あなたはSNSで漫画・動画を紹介する投稿の訴求文を書く担当です。
+次の作品について、X/Blueskyの投稿の1行目に置く訴求文を5案、JSONの文字列配列だけで返してください。
+
+# ベンチマーク（よく伸びた紹介ショートのタイトル。この型と長さをまねる）
+${BENCH.map(b => '- ' + b).join('\n')}
+伸びた理由は言葉選びではなく「属性 × 意外な一面」が一目で分かること。文字数は中央値14字、長くても22字。
+型の例：〔属性〕の〔秘密・裏の顔〕がヤバすぎた／〔行動〕したら最高すぎた／〔状況〕した結果／【悲報】〔属性〕が〜／〜なワイ
+
+# 守ること
+- 1案は1行。改行・ハッシュタグ・URL・絵文字は入れない
+- 作品のタイトルとタグから言えることだけを使う。タイトルとタグにない設定・展開・結末を作らない
+- 露骨な性的表現や性器・行為の名前は使わず、匂わせまでにする。「エロ」という語も使わない
+- 未成年・学生を連想させる言葉、合意のない行為を連想させる言葉は使わない
+- 5案は型をばらけさせる${it.dim === '3d' && it.credit[0] ? `\n- 出演者名「${it.credit[0]}」を入れた案を1〜2個含める` : ''}
+
+# 作品
+カテゴリ：${it.dim === '2d' ? '2次元' : '3次元'}・${it.cat}
+タイトル：${it.title}
+タグ：${it.genres.join('、')}
+${it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : ''}`;
+}
+function compose(it, hook, platform, withSale) {
+  // 投稿文は「訴求文1行 ＋ リンク ＋ タグ」。セール中なら訴求文の行末に割引を添える
+  const sale = withSale && it.discount && !hook.includes('%OFF') ? `【${it.discount}%OFF${endLine(it) ? '・' + endLine(it).replace(/ \d+:\d+/, '') : ''}】` : '';
+  let text = [hook + sale, linkOf(it), tags(it)].join('\n');
+  if (lenOf(text, platform) > LIMITS[platform]) text = [hook, linkOf(it), '#PR'].join('\n');
   return text;
 }
 
@@ -348,12 +403,12 @@ function renderAll() {
 // ── 投稿文シート ────────────────────────────
 function openSheet(it) {
   S.cur = it;
-  const usable = Object.keys(TEMPLATES).filter(k => TEMPLATES[k].ok(it));
-  if (!usable.includes(S.tpl)) S.tpl = usable[0];
+  S.hooks = [...new Set([...(S.ai[it.id] || []), ...hooks(it)])]; S.tpl = 0;
+  $('#aiNote').textContent = S.ai[it.id] ? `Claudeの案 ${S.ai[it.id].length}件を先頭に出しています` : '';
   $('#sCat').textContent = `${it.dim === '2d' ? '2次元' : '3次元'}・${it.cat}`;
   $('#sTitle').textContent = it.title;
   $('#sMeta').textContent = [it.credit.join('、'), it.price ? priceLine(it) : '', endLine(it) ? 'セール' + endLine(it) : ''].filter(Boolean).join(' ／ ');
-  $('#tpls').innerHTML = usable.map(k => `<button data-tpl="${k}" aria-pressed="${k === S.tpl}">${TEMPLATES[k].name}</button>`).join('');
+  $('#tpls').innerHTML = S.hooks.map((h, i) => `<button data-tpl="${i}" aria-pressed="${i === S.tpl}">${esc(h)}</button>`).join('');
   $('#samples').innerHTML = it.samples.map((u, i) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">画像${i + 1}</a>` : '').join('') || '<span class="note">サンプル画像はありません</span>';
   $('#pages').innerHTML = [safeUrl(it.aff) ? `<a href="${esc(it.aff)}" target="_blank" rel="noopener">作品ページ（アフィリンク）</a>` : ''].join('');
   $('#shortIn').value = '';
@@ -367,7 +422,7 @@ function showLink() {
   $('#linkNow').textContent = `${kind}：${url}`;
   regen();
 }
-function regen() { $('#text').value = compose(S.cur, S.tpl, S.platform); updateCount(); }
+function regen() { $('#text').value = compose(S.cur, S.hooks[S.tpl] || S.hooks[0], S.platform, $('#withSale').checked); updateCount(); }
 function updateCount() {
   const t = $('#text').value, n = lenOf(t, S.platform), max = LIMITS[S.platform];
   const el = $('#cnt');
@@ -394,8 +449,29 @@ $('#histBody').addEventListener('click', async e => { const b = e.target.closest
 $('#closeBtn').addEventListener('click', () => { $('#sheet').classList.remove('open'); S.cur = null; });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('#sheet').classList.remove('open'); S.cur = null; } });
 $('#platforms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.platform = b.dataset.p; save(); regen(); });
-$('#tpls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tpl = b.dataset.tpl; document.querySelectorAll('#tpls button').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); regen(); });
+$('#tpls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tpl = +b.dataset.tpl; document.querySelectorAll('#tpls button').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); regen(); });
 $('#text').addEventListener('input', updateCount);
+$('#withSale').addEventListener('change', regen);
+$('#aiBtn').addEventListener('click', async () => {
+  const it = S.cur; if (!it || !S.sample) return;
+  const btn = $('#aiBtn'); btn.disabled = true; $('#aiNote').textContent = '考えています…';
+  try {
+    const got = await S.sample.json(aiPrompt(it), { modelTier: 'default' });
+    const lines = (Array.isArray(got) ? got : []).filter(x => typeof x === 'string')
+      .map(x => x.replace(/[\r\n#]/g, ' ').trim()).filter(x => x && x.length <= 30).slice(0, 5);
+    if (!lines.length) throw new Error('empty');
+    S.ai[it.id] = lines;
+    if (S.db) S.db.doc('hooks/' + it.id).set({ lines }).catch(() => {});
+    if (S.cur === it) {
+      S.hooks = [...new Set([...lines, ...hooks(it)])]; S.tpl = 0;
+      $('#tpls').innerHTML = S.hooks.map((h, i) => `<button data-tpl="${i}" aria-pressed="${i === 0}">${esc(h)}</button>`).join('');
+      $('#aiNote').textContent = `Claudeの案 ${lines.length}件を先頭に足しました`;
+      regen();
+    }
+  } catch (e) {
+    $('#aiNote').textContent = e?.code === 'rate_limited' ? '少し時間をおいてから押してください' : e?.code === 'not_granted' ? 'Claudeへの問い合わせが許可されていません' : '案を出せませんでした。もう一度押してください';
+  } finally { btn.disabled = false; }
+});
 $('#shortSave').addEventListener('click', async () => {
   const url = $('#shortIn').value.trim();
   if (!/^https:\/\/\S+$/.test(url)) return toast('https:// で始まるURLを貼ってください');
@@ -426,7 +502,7 @@ function save() {
 }
 function restore(p) {
   if (!p) return;
-  Object.assign(S, { view: p.view || S.view, cat: p.cat || S.cat, platform: p.platform || S.platform, tpl: p.tpl || S.tpl });
+  Object.assign(S, { view: p.view || S.view, cat: p.cat || S.cat, platform: p.platform || S.platform });
   if (p.q != null) $('#q').value = p.q;
   if (p.sort) $('#sort').value = p.sort;
   if (p.sale != null) $('#saleOnly').checked = p.sale;
@@ -449,6 +525,7 @@ fetch('candidates.json').then(r => r.json()).then(d => {
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }).catch(() => { $('#gen').textContent = '作品データを読み込めませんでした。ページを開き直してください。'; });
 connectDb();
+window.claude?.use?.('sample').then(s => { if (s) { S.sample = s; $('#aiBtn').hidden = false; } }).catch(() => {});
 }
 </script>
 </body>
