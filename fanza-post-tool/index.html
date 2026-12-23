@@ -139,6 +139,17 @@ h4{margin:14px 0 6px;font-size:14px;color:var(--mut);font-weight:500}
     <h4>文面の型</h4>
     <div class="seg" id="tpls"></div>
 
+    <h4>リンク</h4>
+    <p class="meta" id="linkNow"></p>
+    <div class="row" style="margin-top:4px">
+      <input type="search" id="shortIn" placeholder="短縮URLを貼る（https://x.gd/…）" aria-label="短縮URL" inputmode="url">
+      <button class="btn sub" id="shortSave">保存</button>
+    </div>
+    <div class="row">
+      <button class="btn sub" id="copyAff">元のリンクをコピー</button>
+      <a class="btn sub" href="https://x.gd/" target="_blank" rel="noopener">x.gdで短縮する</a>
+    </div>
+
     <h4>投稿文</h4>
     <textarea id="text" aria-label="投稿文"></textarea>
     <div class="row" style="justify-content:space-between;margin-top:4px">
@@ -170,12 +181,15 @@ const safeUrl = u => /^https:\/\//.test(u || '') ? u : '';
 const PAGE = 40;
 const LIMITS = { x: 280, bsky: 300 };
 
-const S = { items: [], view: '2d', cat: 'すべて', shown: PAGE, posts: [], cur: null, platform: 'x', tpl: 'sale', db: null };
+const S = { items: [], view: '2d', cat: 'すべて', shown: PAGE, posts: [], links: {}, cur: null, platform: 'x', tpl: 'sale', db: null };
+// 使うリンク：自分で貼った短縮URL → 自動で短縮したURL → 元のアフィリンク
+const linkOf = it => S.links[it.id] || it.short || it.aff;
 
 // ── 保存（db があれば共有、なければこの端末だけ）────────────
-const LS = 'affi-posts-v1';
+const LS = 'affi-posts-v1', LS_LINKS = 'affi-links-v1';
 function lsLoad() { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } }
-function lsSave() { try { localStorage.setItem(LS, JSON.stringify(S.posts)); } catch {} }
+function lsSave() { try { localStorage.setItem(LS, JSON.stringify(S.posts)); localStorage.setItem(LS_LINKS, JSON.stringify(S.links)); } catch {} }
+function lsLinks() { try { return JSON.parse(localStorage.getItem(LS_LINKS) || '{}'); } catch { return {}; } }
 
 async function connectDb() {
   try {
@@ -187,6 +201,10 @@ async function connectDb() {
       S.posts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderAll();
     }, () => { $('#storeNote').textContent = '記録を読み込めませんでした。時間をおいて開き直してください。'; });
+    db.collection('links').onSnapshot(snap => {
+      S.links = Object.fromEntries(snap.docs.map(d => [d.id, d.data().url]).filter(([, u]) => safeUrl(u)));
+      if (S.cur) showLink();
+    }, () => {});
   } catch { $('#storeNote').textContent = 'この表示では記録をこの端末にだけ保存しています。'; }
 }
 
@@ -198,6 +216,11 @@ async function addPost(rec) {
 async function removePost(id) {
   if (S.db) { await S.db.doc('posts/' + id).delete(); }
   else { S.posts = S.posts.filter(p => p.id !== id); lsSave(); renderAll(); }
+}
+async function saveLink(cid, url) {
+  if (S.db) { await S.db.doc('links/' + cid).set({ url }); }
+  else { S.links[cid] = url; lsSave(); }
+  S.links[cid] = url;
 }
 function postedWithin(cid, days) {
   const since = Date.now() - days * 864e5;
@@ -256,7 +279,7 @@ const TEMPLATES = {
 };
 function compose(it, tpl, platform) {
   const t = TEMPLATES[tpl];
-  const build = title => [...t.lines(it, title).filter(Boolean), it.aff, tags(it)].join('\n');
+  const build = title => [...t.lines(it, title).filter(Boolean), linkOf(it), tags(it)].join('\n');
   let title = it.title, text = build(title);
   // 入り切らないときはタイトルを後ろから縮める
   while (lenOf(text, platform) > LIMITS[platform] && title.length > 8) {
@@ -333,9 +356,16 @@ function openSheet(it) {
   $('#tpls').innerHTML = usable.map(k => `<button data-tpl="${k}" aria-pressed="${k === S.tpl}">${TEMPLATES[k].name}</button>`).join('');
   $('#samples').innerHTML = it.samples.map((u, i) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">画像${i + 1}</a>` : '').join('') || '<span class="note">サンプル画像はありません</span>';
   $('#pages').innerHTML = [safeUrl(it.aff) ? `<a href="${esc(it.aff)}" target="_blank" rel="noopener">作品ページ（アフィリンク）</a>` : ''].join('');
-  regen();
+  $('#shortIn').value = '';
+  showLink();
   $('#sheet').classList.add('open');
   renderAll();
+}
+function showLink() {
+  const it = S.cur, url = linkOf(it);
+  const kind = S.links[it.id] ? '貼った短縮URL' : it.short ? '自動で短縮したURL' : '元のアフィリンク（短縮していません）';
+  $('#linkNow').textContent = `${kind}：${url}`;
+  regen();
 }
 function regen() { $('#text').value = compose(S.cur, S.tpl, S.platform); updateCount(); }
 function updateCount() {
@@ -366,6 +396,16 @@ $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('#
 $('#platforms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.platform = b.dataset.p; save(); regen(); });
 $('#tpls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tpl = b.dataset.tpl; document.querySelectorAll('#tpls button').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); regen(); });
 $('#text').addEventListener('input', updateCount);
+$('#shortSave').addEventListener('click', async () => {
+  const url = $('#shortIn').value.trim();
+  if (!/^https:\/\/\S+$/.test(url)) return toast('https:// で始まるURLを貼ってください');
+  try { await saveLink(S.cur.id, url); $('#shortIn').value = ''; showLink(); toast('短縮URLを保存しました'); }
+  catch { toast('保存できませんでした'); }
+});
+$('#copyAff').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(S.cur.aff); toast('元のリンクをコピーしました。x.gdに貼って短縮してください'); }
+  catch { toast('コピーできませんでした'); }
+});
 $('#regen').addEventListener('click', regen);
 $('#copyBtn').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('#text').value); toast('コピーしました'); }
@@ -397,6 +437,7 @@ window.claude?.hot?.snapshot?.(() => ({ view: S.view, cat: S.cat, platform: S.pl
 
 // ── 起動 ────────────────────────────────
 S.posts = lsLoad();
+S.links = lsLinks();
 fetch('candidates.json').then(r => r.json()).then(d => {
   S.items = d.items || [];
   $('#gen').textContent = `作品データ ${d.generated_at} 時点・${S.items.length}作品（除外条件に当たる作品は入っていません）`;

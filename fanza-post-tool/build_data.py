@@ -152,6 +152,47 @@ def score(item: dict, now: datetime) -> float:
     return round(s, 1)
 
 
+SHORT_CACHE = Path(__file__).resolve().parent / "shortlinks.json"
+SHORTEN_API = "https://xgd.io/V1/shorten"
+SHORTEN_PER_RUN = 150   # 1回の実行で新しく短縮する上限（API の回数制限に配慮）
+
+
+def shorten_all(items: list[dict]) -> int:
+    """アフィリンクを x.gd で短縮して item["short"] に入れる。
+
+    環境変数 XGD_API_KEY があるときだけ動く。短縮済みのリンクは
+    shortlinks.json に残し、同じ作品は次回から API を呼ばずに使い回す。
+    """
+    cache: dict[str, str] = {}
+    if SHORT_CACHE.exists():
+        cache = json.loads(SHORT_CACHE.read_text(encoding="utf-8"))
+    key = os.environ.get("XGD_API_KEY", "").strip()
+    made = 0
+    for item in items:  # 点数の高い順に並んでいるので、上位から短縮する
+        cached = cache.get(item["aff"])
+        if cached:
+            item["short"] = cached
+            continue
+        if not key or made >= SHORTEN_PER_RUN:
+            continue
+        query = urllib.parse.urlencode({"url": item["aff"], "key": key})
+        try:
+            with urllib.request.urlopen(f"{SHORTEN_API}?{query}", timeout=20) as resp:
+                data = json.load(resp)
+        except Exception as exc:  # 回数制限（429）などで止まったら、残りは次回に回す
+            print(f"短縮を中断しました: {exc}")
+            break
+        short = data.get("shorturl", "")
+        if data.get("status") in (200, "200") and short.startswith("https://"):
+            cache[item["aff"]] = item["short"] = short
+            made += 1
+        else:
+            print(f"短縮できませんでした: {data.get('message')}")
+            break
+    SHORT_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=0), encoding="utf-8")
+    return made
+
+
 def main() -> None:
     now = datetime.now(JST)
     items: dict[str, dict] = {}
@@ -169,6 +210,7 @@ def main() -> None:
                 item["score"] = score(item, now)
                 items.setdefault(item["id"], item)
     ordered = sorted(items.values(), key=lambda x: -x["score"])
+    made = shorten_all(ordered)
     OUT.write_text(json.dumps({
         "generated_at": now.strftime("%Y-%m-%d %H:%M"),
         "dropped": dropped,
@@ -177,7 +219,8 @@ def main() -> None:
     counts = {}
     for it in ordered:
         counts[it["cat"]] = counts.get(it["cat"], 0) + 1
-    print(f"{OUT.name}: {len(ordered)}件 {counts} / 除外 {dropped}")
+    shorts = sum(1 for it in ordered if it.get("short"))
+    print(f"{OUT.name}: {len(ordered)}件 {counts} / 除外 {dropped} / 短縮リンク {shorts}件（今回 {made}件）")
 
 
 if __name__ == "__main__":
