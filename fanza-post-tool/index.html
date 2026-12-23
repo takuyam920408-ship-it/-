@@ -14,6 +14,7 @@
   --band:light-dark(#111114,#1d1d23);--ok:light-dark(#0b7a43,#4ade80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS 1p",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
 button,select,input,textarea{font:inherit;color:inherit}
 a{color:var(--acc)}
@@ -158,19 +159,30 @@ h4{margin:14px 0 6px;font-size:14px;color:var(--mut);font-weight:500}
       <a class="btn sub" href="https://x.gd/" target="_blank" rel="noopener">x.gdで短縮する</a>
     </div>
 
-    <h4>投稿文</h4>
-    <textarea id="text" aria-label="投稿文"></textarea>
+    <h4>1投稿目（普通の投稿。リンクなし）</h4>
+    <textarea id="text" aria-label="1投稿目" style="min-height:90px"></textarea>
     <div class="row" style="justify-content:space-between;margin-top:4px">
       <span class="cnt" id="cnt"></span>
       <button class="btn sub" id="regen">作り直す</button>
     </div>
-
     <div class="acts">
-      <button class="btn" id="copyBtn">文面をコピー</button>
-      <a class="btn" id="openBtn" href="#" rel="noopener">投稿画面を開く</a>
+      <button class="btn" id="copyBtn">1投稿目をコピー</button>
+      <a class="btn" id="openBtn" href="#" rel="noopener">1投稿目を開く</a>
+    </div>
+    <p class="note">画像を付けるときは、下のサンプル画像を開いて保存してから添付してください。Xでは、投稿にセンシティブな内容の設定をしてください。</p>
+
+    <h4>2投稿目（1投稿目への返信。アフィ導線）</h4>
+    <textarea id="text2" aria-label="2投稿目" style="min-height:90px"></textarea>
+    <div class="row" style="margin-top:4px"><span class="cnt" id="cnt2"></span></div>
+    <div class="row" id="replyRow">
+      <input type="search" id="replyUrl" placeholder="投稿した1投稿目のURLを貼る（x.com/…/status/…）" aria-label="1投稿目のURL" inputmode="url">
+    </div>
+    <div class="acts">
+      <button class="btn" id="copyBtn2">2投稿目をコピー</button>
+      <a class="btn" id="openBtn2" href="#" rel="noopener">2投稿目を開く</a>
       <button class="btn sub" id="doneBtn">投稿したので記録</button>
     </div>
-    <p class="note">「投稿画面を開く」で文面入りの投稿画面が開きます。画像を付けるときは、下のサンプル画像を開いて保存してから添付してください。Xでは、投稿にセンシティブな内容の設定をしてください。</p>
+    <p class="note" id="replyNote"></p>
 
     <h4>サンプル画像（タップで開く）</h4>
     <div class="samples" id="samples"></div>
@@ -414,11 +426,15 @@ ${BENCH.map(b => '- ' + b).join('\n')}
 タグ：${it.genres.join('、')}
 ${it.credit.length ? (it.dim === '3d' ? '出演：' : '作者：') + it.credit.join('、') : ''}`;
 }
-function compose(it, hook, platform, withSale) {
-  // 投稿文は「訴求文1行 ＋ 作品はこちら💁 ＋ リンク」。ハッシュタグは付けない。
-  // 「PR」は既定で付けない（チェックを入れたときだけ最後の行に付ける）。セール中なら訴求文の行末に割引を添える
-  const sale = withSale && it.discount && !hook.includes('%OFF') ? `【${it.discount}%OFF${endLine(it) ? '・' + endLine(it).replace(/ \d+:\d+/, '') : ''}】` : '';
-  return [hook + sale, LEAD, linkOf(it), ...($('#withPR').checked ? ['PR'] : [])].join('\n');
+function compose(it, hook, withSale) {
+  // 2投稿に分ける。1投稿目は訴求文だけの普通の投稿（リンクなし）。
+  // 2投稿目は1投稿目への返信で、アフィ導線（セール情報 ＋ 作品はこちら💁 ＋ リンク）。
+  // ハッシュタグは付けない。「PR」はチェックを入れたときだけ2投稿目の最後に付ける
+  const sale = withSale && it.discount ? `【${it.discount}%OFF${endLine(it) ? '・' + endLine(it).replace(/ \d+:\d+/, '') : ''}】` : '';
+  return {
+    first: hook,
+    second: [sale, LEAD, linkOf(it), ...($('#withPR').checked ? ['PR'] : [])].filter(Boolean).join('\n'),
+  };
 }
 
 // ── 一覧 ────────────────────────────────
@@ -492,7 +508,7 @@ function openSheet(it) {
   $('#tpls').innerHTML = S.hooks.map((h, i) => `<button data-tpl="${i}" aria-pressed="${i === S.tpl}">${esc(h)}</button>`).join('');
   $('#samples').innerHTML = it.samples.map((u, i) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">画像${i + 1}</a>` : '').join('') || '<span class="note">サンプル画像はありません</span>';
   $('#pages').innerHTML = [safeUrl(it.aff) ? `<a href="${esc(it.aff)}" target="_blank" rel="noopener">作品ページ（アフィリンク）</a>` : ''].join('');
-  $('#shortIn').value = '';
+  $('#shortIn').value = ''; $('#replyUrl').value = '';
   showLink();
   $('#sheet').classList.add('open');
   renderAll();
@@ -503,15 +519,30 @@ function showLink() {
   $('#linkNow').textContent = `${kind}：${url}`;
   regen();
 }
-function regen() { $('#text').value = compose(S.cur, S.hooks[S.tpl] || S.hooks[0], S.platform, $('#withSale').checked); updateCount(); }
-function updateCount() {
-  const t = $('#text').value, n = lenOf(t, S.platform), max = LIMITS[S.platform];
-  const el = $('#cnt');
+function regen() {
+  const { first, second } = compose(S.cur, S.hooks[S.tpl] || S.hooks[0], $('#withSale').checked);
+  $('#text').value = first; $('#text2').value = second; updateCount();
+}
+const intent = t => S.platform === 'x' ? `https://x.com/intent/post?text=${encodeURIComponent(t)}` : `https://bsky.app/intent/compose?text=${encodeURIComponent(t)}`;
+const statusId = u => (u.match(/(?:x|twitter)\.com\/[^/]+\/status\/(\d+)/) || [])[1] || '';
+function showCount(el, t) {
+  const n = lenOf(t, S.platform), max = LIMITS[S.platform];
   el.textContent = `${n} / ${max}${S.platform === 'x' ? '（全角は2・URLは23で計算）' : ''}`;
   el.classList.toggle('over', n > max);
-  const enc = encodeURIComponent(t);
-  $('#openBtn').href = S.platform === 'x' ? `https://x.com/intent/post?text=${enc}` : `https://bsky.app/intent/compose?text=${enc}`;
-  $('#openBtn').textContent = S.platform === 'x' ? 'Xの投稿画面を開く' : 'Blueskyの投稿画面を開く';
+}
+function updateCount() {
+  const t = $('#text').value, t2 = $('#text2').value, x = S.platform === 'x';
+  showCount($('#cnt'), t); showCount($('#cnt2'), t2);
+  $('#openBtn').href = intent(t);
+  $('#openBtn').textContent = x ? '1投稿目をXで開く' : '1投稿目をBlueskyで開く';
+  // X は1投稿目のURLがあれば、その投稿への返信として開ける。Bluesky は返信の形では開けない
+  const id = x ? statusId($('#replyUrl').value.trim()) : '';
+  $('#replyRow').hidden = !x;
+  $('#openBtn2').href = id ? `https://x.com/intent/post?in_reply_to=${id}&text=${encodeURIComponent(t2)}` : intent(t2);
+  $('#openBtn2').textContent = id ? '2投稿目を返信で開く' : x ? '2投稿目をXで開く' : '2投稿目をBlueskyで開く';
+  $('#replyNote').textContent = x
+    ? (id ? '1投稿目への返信として開きます。' : '1投稿目を投稿したら、そのURLを上に貼ると返信の形で開けます。貼らないときは、2投稿目をコピーして1投稿目に返信してください。')
+    : 'Blueskyは返信の形で開けないので、2投稿目をコピーして1投稿目に返信してください。';
   document.querySelectorAll('#platforms button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === S.platform));
 }
 function toast(msg) {
@@ -532,6 +563,8 @@ $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('#
 $('#platforms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.platform = b.dataset.p; save(); regen(); });
 $('#tpls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tpl = +b.dataset.tpl; document.querySelectorAll('#tpls button').forEach(x => x.setAttribute('aria-pressed', x === b)); save(); regen(); });
 $('#text').addEventListener('input', updateCount);
+$('#text2').addEventListener('input', updateCount);
+$('#replyUrl').addEventListener('input', updateCount);
 $('#withSale').addEventListener('change', regen);
 $('#withPR').addEventListener('change', regen);
 $('#aiBtn').addEventListener('click', async () => {
@@ -565,14 +598,16 @@ $('#copyAff').addEventListener('click', async () => {
   catch { toast('コピーできませんでした'); }
 });
 $('#regen').addEventListener('click', regen);
-$('#copyBtn').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('#text').value); toast('コピーしました'); }
-  catch { $('#text').select(); toast('コピーできませんでした。文面を長押ししてコピーしてください'); }
-});
+async function copyFrom(sel, label) {
+  try { await navigator.clipboard.writeText($(sel).value); toast(`${label}をコピーしました`); }
+  catch { $(sel).select(); toast('コピーできませんでした。文面を長押ししてコピーしてください'); }
+}
+$('#copyBtn').addEventListener('click', () => copyFrom('#text', '1投稿目'));
+$('#copyBtn2').addEventListener('click', () => copyFrom('#text2', '2投稿目'));
 $('#doneBtn').addEventListener('click', async () => {
   const it = S.cur; if (!it) return;
   try {
-    await addPost({ cid: it.id, title: it.title, dim: it.dim, platform: S.platform, at: localIso(), text: $('#text').value });
+    await addPost({ cid: it.id, title: it.title, dim: it.dim, platform: S.platform, at: localIso(), text: $('#text').value + '\n―――\n' + $('#text2').value });
     toast('投稿を記録しました');
   } catch { toast('記録できませんでした'); }
 });
@@ -591,7 +626,7 @@ function restore(p) {
   if (p.hide != null) $('#hidePosted').checked = p.hide;
 }
 try { restore(JSON.parse(localStorage.getItem(PREF) || 'null')); } catch {}
-window.claude?.hot?.snapshot?.(() => ({ view: S.view, cat: S.cat, platform: S.platform, tpl: S.tpl, q: $('#q').value, sort: $('#sort').value, sale: $('#saleOnly').checked, hide: $('#hidePosted').checked, open: S.cur?.id || '', text: S.cur ? $('#text').value : '' }));
+window.claude?.hot?.snapshot?.(() => ({ view: S.view, cat: S.cat, platform: S.platform, tpl: S.tpl, q: $('#q').value, sort: $('#sort').value, sale: $('#saleOnly').checked, hide: $('#hidePosted').checked, open: S.cur?.id || '', text: S.cur ? $('#text').value : '', text2: S.cur ? $('#text2').value : '', reply: S.cur ? $('#replyUrl').value : '' }));
 
 // ── 起動 ────────────────────────────────
 S.posts = lsLoad();
@@ -602,7 +637,7 @@ fetch('candidates.json').then(r => r.json()).then(d => {
   const boot = h => {
     restore(h);
     renderAll();
-    if (h?.open) { const it = S.items.find(i => i.id === h.open); if (it) { openSheet(it); if (h.text) { $('#text').value = h.text; updateCount(); } } }
+    if (h?.open) { const it = S.items.find(i => i.id === h.open); if (it) { openSheet(it); if (h.text) { $('#text').value = h.text; $('#text2').value = h.text2 || $('#text2').value; $('#replyUrl').value = h.reply || ''; updateCount(); } } }
   };
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
 }).catch(() => { $('#gen').textContent = '作品データを読み込めませんでした。ページを開き直してください。'; });
