@@ -23,6 +23,7 @@ from pathlib import Path
 API = "https://api.dmm.com/affiliate/v3/ItemList"
 OUT = Path(__file__).resolve().parent / "candidates.json"
 JST = timezone(timedelta(hours=9))
+USER_AGENT = "Mozilla/5.0 (compatible; affi-post-maker/1.0)"
 
 # (次元, 表示名, service, floor)
 CATEGORIES = [
@@ -239,8 +240,10 @@ def shorten_all(items: list[dict]) -> int:
         if not key or made >= SHORTEN_PER_RUN:
             continue
         query = urllib.parse.urlencode({"url": item["aff"], "key": key})
+        # Python 標準の User-Agent だと x.gd に 403 で弾かれるので、名乗りを付ける
+        req = urllib.request.Request(f"{SHORTEN_API}?{query}", headers={"User-Agent": USER_AGENT})
         try:
-            with urllib.request.urlopen(f"{SHORTEN_API}?{query}", timeout=20) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:
                 data = json.load(resp)
         except Exception as exc:  # 回数制限（429）などで止まったら、残りは次回に回す
             print(f"短縮を中断しました: {exc}")
