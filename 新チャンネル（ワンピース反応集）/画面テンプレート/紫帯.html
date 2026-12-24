@@ -1,0 +1,49 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>紫帯テンプレート</title>
+<!-- 1080×1920。URLの ?d= にJSONを入れると中身が替わる（使い方は README.txt） -->
+<style>
+@font-face{font-family:Title;src:local("M PLUS Rounded 1c Black"),local("MPLUSRounded1c-Black"),url(https://fonts.gstatic.com/s/mplusrounded1c/v22/VdGBAYIAV6gnpUpoWwNkYvrugw9RuM0C45sK.ttf)}
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#07061a}
+#sky{position:absolute;inset:0}
+#quote{position:absolute;top:38px;width:100%;text-align:center;font:37.2px/56px Title;color:#fff}
+#band{position:absolute;top:125px;height:422px;width:100%;background:#8E2CC1}
+#pic{position:absolute;top:547px;height:1133px;width:100%;overflow:hidden;background:#555}
+#pic .bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(28px) brightness(.45)}
+#pic .fg{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat}
+#pic .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:52px/1.4 Title;color:#fff;white-space:pre}
+#telop{position:absolute;width:100%;background:#7D7B90;display:none}
+#foot{position:absolute;top:1680px;height:240px;width:100%;background:#000}
+svg{position:absolute;inset:0;overflow:visible}
+</style><body><canvas id="sky" width="1080" height="1920"></canvas><div id="quote"></div><div id="band"></div><div id="pic"></div><div id="telop"></div><div id="foot"></div>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920"><defs>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="1735" y2="1845"><stop offset="0" stop-color="#671253"/><stop offset=".18" stop-color="#6F165B"/><stop offset="1" stop-color="#FB34D4"/></linearGradient>
+<filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+<filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter></defs></svg>
+<script>
+const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
+const $=i=>document.getElementById(i),S=$('s'),NS='http://www.w3.org/2000/svg';
+const el=(n,a,p=S)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
+$('quote').textContent=D.quote;
+if(D.telop){const[y,h]=D.telop.area||[1190,370];$('telop').style.cssText=`display:block;top:${y}px;height:${h}px`;$('pic').style.height=y-547+'px'}
+// 絵：1枚なら全面、2枚なら上下。足りない余白は同じ絵のぼかし
+D.pics.forEach((p,i)=>{const b=document.createElement('div'),h=100/D.pics.length;b.style.cssText=`position:absolute;left:0;width:100%;top:${h*i}%;height:${h}%;overflow:hidden;background:${p.color||'#555'}`;
+ if(p.src)for(const c of['bg','fg']){const e=document.createElement('div');e.className=c;e.style.backgroundImage=`url("${p.src}")`;b.append(e)}
+ if(p.label){const e=document.createElement('div');e.className='ph';e.textContent=p.label;b.append(e)}$('pic').append(b)});
+// 星空：左へ流れる
+{const c=$('sky').getContext('2d');let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;const g=c.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#080517');g.addColorStop(.5,'#0D0A27');g.addColorStop(1,'#060719');c.fillStyle=g;c.fillRect(0,0,1080,1920);
+for(let i=0;i<260;i++){const x=((r()*1100-D.t*17)%1100+1100)%1100-10,y=r()*1920,k=r(),R=k<.6?2:k<.9?4:7,a=.35+.6*r();const q=c.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(225,222,255,${a})`);q.addColorStop(.4,`rgba(170,165,230,${a*.7})`);q.addColorStop(1,'rgba(120,110,190,0)');c.fillStyle=q;c.fillRect(x-R,y-R,2*R,2*R)}}
+if(D.box){const[x,y,w,h]=D.box;el('rect',{x:x+13,y:y+13,width:w-26,height:h-26,fill:'none',stroke:'#FF1500','stroke-width':26})}
+if(D.arrow){const[x,y,deg]=D.arrow;el('path',{d:'M0 0L-80 -112L-39 -112L-39 -232L39 -232L39 -112L80 -112Z',transform:`translate(${x} ${y}) rotate(${deg})`,fill:'#FF1500',stroke:'#fff','stroke-width':4})}
+document.fonts.load('90px Title','あ漢A').then(()=>document.fonts.ready).then(()=>{
+ const W=(t,f)=>{const e=el('text',{style:`font:${f}`});e.textContent=t;const w=e.getComputedTextLength();e.remove();return w};
+ const T=D.title,g=el('g',{filter:'url(#sh)'});let fs=Math.min(91,364/T.length*1.0>91?91:364/T.length);
+ fs=Math.min(fs,...T.map(t=>fs*1000/W(t,`${fs}px Title`)));const P=fs*1.045,y0=336-P*(T.length-1)/2;
+ for(const [c,w] of [['#fff',22],['#000',12],[null,0]])T.forEach((t,i)=>{const e=el('text',{x:540,y:y0+P*i+fs*.37,'text-anchor':'middle',style:`font:${fs}px Title`,fill:c||'#EFEF19',stroke:c||'none','stroke-width':w,'stroke-linejoin':'round'},g);e.textContent=t});
+ if(D.telop){const K=D.telop,[y,h]=K.area||[1190,370],L=K.text,z=Math.min(97,...L.map(t=>97*1000/W(t,'97px Title'))),g=el('g',{filter:'url(#sh)'}),R=K.kind=='反応';
+  for(const[c,w]of R?[['#000',23],['#fff',12],['#DF106D',0]]:[['#F7B8D7',26],['#fff',14],['#FB1A1B',0]])L.forEach((t,i)=>{const e=el('text',{x:540,y:y+h/2+z*1.163*(i-(L.length-1)/2)+z*.37,'text-anchor':'middle',style:`font:${z}px Title;letter-spacing:1.4px`,fill:c,stroke:w?c:'none','stroke-width':w,'stroke-linejoin':'round'},g);e.textContent=t})}
+ const F=D.foot,ff='"Hiragino Sans","Hiragino Kaku Gothic StdN","Noto Sans JP",sans-serif',n=F.length;let s=Math.min(n>1?100:154,...F.map(t=>{const z=n>1?100:154;return z*940/W(t,`900 ${z}px ${ff}`)}));
+ const Q=s*1.08,b0=1797-Q*(n-1)/2;
+ for(const l of [{c:'#FB34D4',w:34,f:'url(#glow)'},{c:'#FB34D4',w:26,f:'url(#glow)'},{c:'#fff',w:n>1?20:26},{c:'url(#g)',w:n>1?2:4}]){F.forEach((t,i)=>{const e=el('text',{x:540,y:b0+Q*i+s*.365,'text-anchor':'middle',style:`font:900 ${s}px ${ff}`,fill:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,stroke:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,'stroke-width':l.w,'stroke-linejoin':'miter','stroke-miterlimit':3});if(l.f)e.setAttribute('filter',l.f);e.textContent=t})}
+ if(n>1)F.forEach((t,i)=>{const q=$('g').cloneNode(true);q.id='g'+i;const c=b0+Q*i;q.setAttribute('y1',c-s*.4);q.setAttribute('y2',c+s*.32);S.querySelector('defs').append(q)});
+ document.body.dataset.ready=1});
+</script>
