@@ -1,13 +1,14 @@
-import json,re
-Y='ONE PIECE公式YouTubeチャンネル'
-def load(n): return json.load(open(f'/tmp/claude-0/s/943259570652/scratchpad/numa/{n}'))
-O='オリコン';L='尾田先生の手紙（ジャンプフェスタ2027）'
-Q={1:[Y,Y,O,Y,Y,Y,Y,O+'／'+Y,O,Y,Y,Y,Y],2:[L,L,L]+[Y]*10}
+import json
+from L import *
 P={}
-for n,f,foot,box,arrow in((1,'cuts.json','どゆこと！？',[558,806,514,452],[552,1032,-90]),(2,'cuts2.json','もっとある？',[128,895,450,234],[612,1118,141])):
-    for i,c in enumerate(load(f),1):
-        d=dict(quote='引用：'+Q[n][i-1],title=c['title'],foot=[foot],pics=[],logo='logo.png')
-        if i==1: d.update(box=box,arrow=arrow)
-        else: d['telop']=c['telop']
-        P[f'{n}_{i}']=d
+for i,c in enumerate(C,1):
+    d=dict(quote='引用：'+c[4],title=TITLE,foot=[FOOT],pics=[],logo='logo.png')
+    if i==1:d.update(box=[566,590,500,650],arrow=[540,960,-90])
+    else:
+        d['telop']={'text':c[2].split('/')}
+        if c[1] in('反応','締め'):d['telop']['kind']='反応'
+    P[f'1_{i}']=d
+import copy
+for i,t in((7,['しかも','年間1位は…']),(8,['2位も…'])):
+    P[f'1_{i}b']=copy.deepcopy(P[f'1_{i}']);P[f'1_{i}']['telop']['text']=t
 json.dump(P,open('spec.json','w'),ensure_ascii=False)
