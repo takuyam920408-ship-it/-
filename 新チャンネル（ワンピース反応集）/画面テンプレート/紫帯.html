@@ -7,23 +7,28 @@ body{width:1080px;height:1920px;position:relative;overflow:hidden;background:#07
 #sky{position:absolute;inset:0}
 #quote{position:absolute;top:38px;width:100%;text-align:center;font:37.2px/56px Title;color:#fff}
 #band{position:absolute;top:125px;height:422px;width:100%;background:#8E2CC1}
-#pic{position:absolute;top:547px;height:1133px;width:100%;overflow:hidden;background:#555}
+#pic{position:absolute;top:547px;height:783px;width:100%;overflow:hidden;background:#555}
 #pic .bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(28px) brightness(.45)}
 #pic .fg{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat}
 #pic .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:52px/1.4 Title;color:#fff;white-space:pre}
 #telop{position:absolute;width:100%;background:#7D7B90;display:none}
-#foot{position:absolute;top:1680px;height:240px;width:100%;background:#000}
+#logo{position:absolute;left:100px;top:1615px;width:880px;height:270px;display:grid;place-items:center;font:44px/1.4 Title;color:#fff}
+#logo img{width:100%;height:100%;object-fit:contain}
+#logo.none{border:5px dashed #8E8CB8;border-radius:24px}
+#foot{position:absolute;top:1330px;height:240px;width:100%;background:#000}
 svg{position:absolute;inset:0;overflow:visible}
-</style><body><canvas id="sky" width="1080" height="1920"></canvas><div id="quote"></div><div id="band"></div><div id="pic"></div><div id="telop"></div><div id="foot"></div>
+</style><body><canvas id="sky" width="1080" height="1920"></canvas><div id="quote"></div><div id="band"></div><div id="pic"></div><div id="telop"></div><div id="foot"></div><div id="logo"></div>
 <svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920"><defs>
-<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="1735" y2="1845"><stop offset="0" stop-color="#671253"/><stop offset=".18" stop-color="#6F165B"/><stop offset="1" stop-color="#FB34D4"/></linearGradient>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="1385" y2="1495"><stop offset="0" stop-color="#671253"/><stop offset=".18" stop-color="#6F165B"/><stop offset="1" stop-color="#FB34D4"/></linearGradient>
 <filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
 <filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter></defs></svg>
 <script>
-const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,scale:1,footColor:['#7A0A28','#FF3B6B'],footBg:'#fff',t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
+const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,scale:1,logo:'logo.png',footColor:['#7A0A28','#FF3B6B'],footBg:'#fff',t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
 const $=i=>document.getElementById(i),S=$('s'),NS='http://www.w3.org/2000/svg';
 const el=(n,a,p=S)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 $('quote').textContent=D.quote;
+// ロゴは全カットで一番下。画像がなければ点線の枠を出す
+{const m=new Image(),l=$('logo');m.onload=()=>l.append(m);m.onerror=()=>{l.className='none';l.textContent='ONE PIECE ロゴ（logo.png）'};m.src=D.logo;window.LOGO=new Promise(k=>{m.addEventListener('load',k);m.addEventListener('error',k)})}
 // telop があれば2カット目から。紫帯・題名・引用はそのまま、下の白帯は冒頭だけ
 if(D.telop){const[y,h]=D.telop.area||[1200,370];$('telop').style.cssText=`display:block;top:${y}px;height:${h}px`;D.foot=[];
  $('pic').style.cssText=`left:59px;top:585px;width:962px;height:577px;transform:scale(${D.scale})`;$('foot').style.display='none'}
@@ -40,7 +45,7 @@ $('foot').style.background=D.footBg;
 // 黒以外の帯では、白縁の外側に濃い縁を足す
 const OUT=D.footBg=='#000'?[]:[{c:D.footColor[0],w:D.foot.length>1?30:42}];
 {const q=$('g').children;q[0].setAttribute('stop-color',D.footColor[0]);q[1].setAttribute('stop-color',D.footColor[0]);q[2].setAttribute('stop-color',D.footColor[1])}
-document.fonts.load('90px Title','あ漢A').then(()=>document.fonts.ready).then(()=>{
+Promise.all([document.fonts.load('90px Title','あ漢A'),LOGO]).then(()=>document.fonts.ready).then(()=>{
  const W=(t,f)=>{const e=el('text',{style:`font:${f}`});e.textContent=t;const w=e.getComputedTextLength();e.remove();return w};
  const T=D.title,g=el('g',{filter:'url(#sh)'});let fs=Math.min(91,364/T.length*1.0>91?91:364/T.length);
  fs=Math.min(fs,...T.map(t=>fs*1000/W(t,`${fs}px Title`)));const P=fs*1.045,y0=336-P*(T.length-1)/2;
@@ -49,7 +54,7 @@ document.fonts.load('90px Title','あ漢A').then(()=>document.fonts.ready).then(
   for(const[c,w]of R?[['#000',23],['#fff',12],['#DF106D',0]]:[['#F7B8D7',26],['#fff',14],['#FB1A1B',0]])L.forEach((t,i)=>{const e=el('text',{x:540,y:y+h/2+z*1.163*(i-(L.length-1)/2)+z*.37,'text-anchor':'middle',style:`font:${z}px Title;letter-spacing:1.4px`,fill:c,stroke:w?c:'none','stroke-width':w,'stroke-linejoin':'round'},g);e.textContent=t})}
  if(D.telop){document.body.dataset.ready=1;return}
  const F=D.foot,ff='"Hiragino Sans","Hiragino Kaku Gothic StdN","Noto Sans JP",sans-serif',n=F.length;let s=Math.min(n>1?100:154,...F.map(t=>{const z=n>1?100:154;return z*940/W(t,`900 ${z}px ${ff}`)}));
- const Q=s*1.08,b0=1797-Q*(n-1)/2;
+ const Q=s*1.08,b0=1447-Q*(n-1)/2;
  for(const l of [{c:D.footColor[1],w:34,f:'url(#glow)'},{c:D.footColor[1],w:26,f:'url(#glow)'},...OUT,{c:'#fff',w:n>1?20:26},{c:'url(#g)',w:n>1?2:4}]){F.forEach((t,i)=>{const e=el('text',{x:540,y:b0+Q*i+s*.365,'text-anchor':'middle',style:`font:900 ${s}px ${ff}`,fill:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,stroke:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,'stroke-width':l.w,'stroke-linejoin':'miter','stroke-miterlimit':3});if(l.f)e.setAttribute('filter',l.f);e.textContent=t})}
  if(n>1)F.forEach((t,i)=>{const q=$('g').cloneNode(true);q.id='g'+i;const c=b0+Q*i;q.setAttribute('y1',c-s*.4);q.setAttribute('y2',c+s*.32);S.querySelector('defs').append(q)});
  document.body.dataset.ready=1});
