@@ -20,18 +20,22 @@ svg{position:absolute;inset:0;overflow:visible}
 <filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
 <filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter></defs></svg>
 <script>
-const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,footColor:['#7A0A28','#FF3B6B'],footBg:'#fff',t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
+const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,bar:['*〔チャンネル名〕*','〔ひとこと〕'],scale:1,footColor:['#7A0A28','#FF3B6B'],footBg:'#fff',t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
 const $=i=>document.getElementById(i),S=$('s'),NS='http://www.w3.org/2000/svg';
 const el=(n,a,p=S)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 $('quote').textContent=D.quote;
-if(D.telop){const[y,h]=D.telop.area||[1190,370];$('telop').style.cssText=`display:block;top:${y}px;height:${h}px`;$('pic').style.height=y-547+'px'}
+// telop があれば本編（2カット目から）。紫帯・題名・引用・白帯は冒頭だけ
+if(D.telop){const[y,h]=D.telop.area||[1008,490];$('telop').style.cssText=`display:block;top:${y}px;height:${h}px`;
+ for(const k of['band','quote'])$(k).style.display='none';D.title=[];D.foot=[];
+ $('pic').style.cssText=`left:59px;top:257px;width:962px;height:703px;transform:scale(${D.scale})`;
+ $('foot').style.cssText='top:1536px;height:384px';D.footBg='#2C1951'}
 // 絵：1枚なら全面、2枚なら上下。足りない余白は同じ絵のぼかし
 D.pics.forEach((p,i)=>{const b=document.createElement('div'),h=100/D.pics.length;b.style.cssText=`position:absolute;left:0;width:100%;top:${h*i}%;height:${h}%;overflow:hidden;background:${p.color||'#555'}`;
  if(p.src)for(const c of['bg','fg']){const e=document.createElement('div');e.className=c;e.style.backgroundImage=`url("${p.src}")`;b.append(e)}
  if(p.label){const e=document.createElement('div');e.className='ph';e.textContent=p.label;b.append(e)}$('pic').append(b)});
 // 星空：左へ流れる
 {const c=$('sky').getContext('2d');let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;const g=c.createLinearGradient(0,0,0,1920);g.addColorStop(0,'#080517');g.addColorStop(.5,'#0D0A27');g.addColorStop(1,'#060719');c.fillStyle=g;c.fillRect(0,0,1080,1920);
-for(let i=0;i<260;i++){const x=((r()*1100-D.t*17)%1100+1100)%1100-10,y=r()*1920,k=r(),R=k<.6?2:k<.9?4:7,a=.35+.6*r();const q=c.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(225,222,255,${a})`);q.addColorStop(.4,`rgba(170,165,230,${a*.7})`);q.addColorStop(1,'rgba(120,110,190,0)');c.fillStyle=q;c.fillRect(x-R,y-R,2*R,2*R)}}
+for(let i=0;i<230;i++){const x=((r()*1100-D.t*17)%1100+1100)%1100-10,y=r()*1920,k=r(),R=k<.6?3:k<.88?6:9,a=.35+.6*r();const q=c.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(225,222,255,${a})`);q.addColorStop(.4,`rgba(170,165,230,${a*.7})`);q.addColorStop(1,'rgba(120,110,190,0)');c.fillStyle=q;c.fillRect(x-R,y-R,2*R,2*R)}}
 if(D.box){const[x,y,w,h]=D.box;el('rect',{x:x+13,y:y+13,width:w-26,height:h-26,fill:'none',stroke:'#FF1500','stroke-width':26})}
 if(D.arrow){const[x,y,deg]=D.arrow;el('path',{d:'M0 0L-80 -112L-39 -112L-39 -232L39 -232L39 -112L80 -112Z',transform:`translate(${x} ${y}) rotate(${deg})`,fill:'#FF1500',stroke:'#fff','stroke-width':4})}
 $('foot').style.background=D.footBg;
@@ -40,11 +44,12 @@ const OUT=D.footBg=='#000'?[]:[{c:D.footColor[0],w:D.foot.length>1?30:42}];
 {const q=$('g').children;q[0].setAttribute('stop-color',D.footColor[0]);q[1].setAttribute('stop-color',D.footColor[0]);q[2].setAttribute('stop-color',D.footColor[1])}
 document.fonts.load('90px Title','あ漢A').then(()=>document.fonts.ready).then(()=>{
  const W=(t,f)=>{const e=el('text',{style:`font:${f}`});e.textContent=t;const w=e.getComputedTextLength();e.remove();return w};
- const T=D.title,g=el('g',{filter:'url(#sh)'});let fs=Math.min(91,364/T.length*1.0>91?91:364/T.length);
+ const T=D.title.length?D.title:[''],g=el('g',{filter:'url(#sh)'});let fs=Math.min(91,364/T.length*1.0>91?91:364/T.length);
  fs=Math.min(fs,...T.map(t=>fs*1000/W(t,`${fs}px Title`)));const P=fs*1.045,y0=336-P*(T.length-1)/2;
  for(const [c,w] of [['#fff',22],['#000',12],[null,0]])T.forEach((t,i)=>{const e=el('text',{x:540,y:y0+P*i+fs*.37,'text-anchor':'middle',style:`font:${fs}px Title`,fill:c||'#EFEF19',stroke:c||'none','stroke-width':w,'stroke-linejoin':'round'},g);e.textContent=t});
- if(D.telop){const K=D.telop,[y,h]=K.area||[1190,370],L=K.text,z=Math.min(97,...L.map(t=>97*1000/W(t,'97px Title'))),g=el('g',{filter:'url(#sh)'}),R=K.kind=='反応';
+ if(D.telop){const K=D.telop,[y,h]=K.area||[1008,490],L=K.text,z=Math.min(97,...L.map(t=>97*1000/W(t,'97px Title'))),g=el('g',{filter:'url(#sh)'}),R=K.kind=='反応';
   for(const[c,w]of R?[['#000',23],['#fff',12],['#DF106D',0]]:[['#F7B8D7',26],['#fff',14],['#FB1A1B',0]])L.forEach((t,i)=>{const e=el('text',{x:540,y:y+h/2+z*1.163*(i-(L.length-1)/2)+z*.37,'text-anchor':'middle',style:`font:${z}px Title;letter-spacing:1.4px`,fill:c,stroke:w?c:'none','stroke-width':w,'stroke-linejoin':'round'},g);e.textContent=t})}
+ if(D.telop){D.bar.forEach((t,i)=>{const m=[87,70][i],z=Math.min(m,m*1000/W(t.replaceAll('*',''),`${m}px Title`)),e=el('text',{x:540,y:[1719,1803][i],'text-anchor':'middle',style:`font:${z}px Title`,fill:'#fff'});t.split('*').forEach((q,k)=>{const u=el('tspan',k%2?{fill:'#FDE14D'}:{},e);u.textContent=q})});document.body.dataset.ready=1;return}
  const F=D.foot,ff='"Hiragino Sans","Hiragino Kaku Gothic StdN","Noto Sans JP",sans-serif',n=F.length;let s=Math.min(n>1?100:154,...F.map(t=>{const z=n>1?100:154;return z*940/W(t,`900 ${z}px ${ff}`)}));
  const Q=s*1.08,b0=1797-Q*(n-1)/2;
  for(const l of [{c:D.footColor[1],w:34,f:'url(#glow)'},{c:D.footColor[1],w:26,f:'url(#glow)'},...OUT,{c:'#fff',w:n>1?20:26},{c:'url(#g)',w:n>1?2:4}]){F.forEach((t,i)=>{const e=el('text',{x:540,y:b0+Q*i+s*.365,'text-anchor':'middle',style:`font:900 ${s}px ${ff}`,fill:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,stroke:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,'stroke-width':l.w,'stroke-linejoin':'miter','stroke-miterlimit':3});if(l.f)e.setAttribute('filter',l.f);e.textContent=t})}
