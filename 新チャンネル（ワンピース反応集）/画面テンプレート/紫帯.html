@@ -20,7 +20,7 @@ svg{position:absolute;inset:0;overflow:visible}
 <filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
 <filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".35"/></filter></defs></svg>
 <script>
-const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,footColor:['#671253','#FB34D4'],footBg:'#000',t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
+const D=Object.assign({quote:'引用：〔作者名〕',title:['【朗報】','題名1行目','題名2行目'],foot:['一言'],pics:[],box:null,arrow:null,telop:null,footColor:['#7A0A28','#FF3B6B'],footBg:'#fff',t:0},JSON.parse(new URLSearchParams(location.search).get('d')||'{}'));
 const $=i=>document.getElementById(i),S=$('s'),NS='http://www.w3.org/2000/svg';
 const el=(n,a,p=S)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 $('quote').textContent=D.quote;
