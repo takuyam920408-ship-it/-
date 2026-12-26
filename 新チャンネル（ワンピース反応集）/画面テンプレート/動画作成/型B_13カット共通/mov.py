@@ -5,7 +5,7 @@ out=sys.argv[2];FPS=30;SR=48000
 def wav(f):
     w=wave.open(f);a=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
     return a.reshape(-1,w.getnchannels()).mean(1)
-def mp3(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'../se/{f}.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32)
+def mp3(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'../../se/{f}.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32)
 V=[wav(f'v{n}_{i}.wav') for i in range(1,14)]
 F=[round(len(v)/SR*FPS+0+.5) for i,v in enumerate(V)]
 S=np.r_[0,np.cumsum(F)];tot=int(S[-1]);A=np.zeros(int(tot/FPS*SR)+SR*4,np.float32)
@@ -15,6 +15,11 @@ def put(a,t,g=1.,mx=None):
 vr=lambda a:np.sqrt((a[np.abs(a)>.01]**2).mean())
 for i,v in enumerate(V): put(v,S[i]/FPS,.13/vr(v))   # 話者ごとの声の大きさをそろえる
 def se(f,t,peak,mx=None): a=mp3(f);put(a,max(0,t),peak/np.abs(a).max(),mx)
+# 効果音：(カット, 絵の切り替わり番号, ファイル, 大きさ, 長さの上限)
+SE={'F':[(1,0,'drum-japanese1',.11,1.6),(2,0,'shakin1',.20,1.2),(3,1,'surprise1',.19,1.2),(4,1,'tsukkomi-1',.23,1.),(5,0,'pa1',.36,None),(6,0,'chan-chan1',.22,1.8),(7,1,'tsukkomi-1',.28,1.),(8,0,'pa1',.36,None),(9,1,'drum-japanese1',.12,1.6),(10,0,'pa1',.36,None),(11,0,'flash1',.20,1.5),(12,0,'pa1',.36,None),(13,0,'shakin1',.20,1.4)]}
+VO=A.copy()
+for c,j,f,pk,mx in SE.get(n,[]):
+    t0=(S[c-1]+F[c-1]*SS[c-1][j][0])/FPS;q0,q1=int(t0*SR),int((t0+min(mx or .6,.6))*SR);sv=A[q0:q1].copy();se(f,(S[c-1]+F[c-1]*SS[c-1][j][0])/FPS,pk,mx);rm=lambda z:float(np.sqrt((z**2).mean()));print('SE',c,f,round(t0,2),'声との差dB',round(20*np.log10(rm(A[q0:q1]-sv)/max(rm(sv),1e-6)),1))
 A=A[:int(tot/FPS*SR)];wave_=wave.open(f'a{n}.wav','wb');wave_.setnchannels(1);wave_.setsampwidth(2);wave_.setframerate(SR);wave_.writeframes((np.clip(A,-1,1)*32767).astype(np.int16).tobytes());wave_.close()
 sky=cv2.imread('sky.png')
 g=sky[:,:1].copy();W=1100

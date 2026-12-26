@@ -14,7 +14,7 @@ for V in sys.argv[1]:
     tot=0;DD=[]
     for i,c in enumerate(data.S[V]['cuts'],1):
         w=I[c[0]];q=Q(c[2],w);b=op.open(u.Request(f'{A}/synthesis?speaker={w}',data=json.dumps(q).encode(),headers={'Content-Type':'application/json'})).read();open(f'v{V}_{i}.wav','wb').write(b)
-        if i==1:
+        if i==1 and V in data.H:
             h=I[data.H[V][0]];g=Q(data.H[V][1],h);g['postPhonemeLength']=.06
             e=op.open(u.Request(f'{A}/synthesis?speaker={h}',data=json.dumps(g).encode(),headers={'Content-Type':'application/json'})).read()
             import io,numpy as np
@@ -24,7 +24,7 @@ for V in sys.argv[1]:
         d=wave.open(f'v{V}_{i}.wav').getnframes()/48000;tot+=d;DD.append(d)
         if i==1:
             for j,(_,f) in enumerate(data.FT[V]):
-                if f is not None:assert c[2].startswith(f);F[f'{V}_1_{j}']=(len(e)/2/48000+(.04+D(Q(f,w)) if f else 0))/d
+                if f is not None and V in data.H:assert c[2].startswith(f);F[f'{V}_1_{j}']=(len(e)/2/48000+(.04+D(Q(f,w)) if f else 0))/d
         for s in st.states(V):
             if s[0]==i>1 and s[2]:
                 assert c[2].startswith(s[2]),(c[2],s[2]);F[f'{V}_{i}_{s[1]}']=(.04+D(Q(s[2],w))+.06)/d
