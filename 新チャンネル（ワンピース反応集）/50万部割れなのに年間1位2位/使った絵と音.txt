@@ -19,5 +19,5 @@
 
 ロゴ　1071話予告の公開コマから背景を抜いたもの　https://www.youtube.com/watch?v=FIcKd9T2B7Q
 声　VOICEVOX:ずんだもん／VOICEVOX:四国めたん／VOICEVOX:玄野武宏／VOICEVOX:春日部つむぎ
-効果音　効果音ラボ　https://soundeffect-lab.info/
-BGM　まだ入れていない。「本日の反応集」と同じ UNL1740.wav（音量0.1、全編）を入れる予定。曲はMacにある
+効果音　なし（「本日の反応集」と同じ運用）
+BGM　UNL1740（楽曲提供：箕輪レコーズ）。音量0.1、頭から最後まで。「本日の反応集」と同じ

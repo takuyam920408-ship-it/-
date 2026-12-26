@@ -5,7 +5,7 @@ def wav(f):
     return a.reshape(-1,w.getnchannels()).mean(1)
 def mp3(f): return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f'../se/{f}.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32)
 V=[wav(f'v{n}_{i}.wav') for i in range(1,14)]
-F=[round(len(v)/SR*FPS+({6:.35,7:.25,10:1.0,12:.5}.get(i,0)*FPS)+.5) for i,v in enumerate(V)]
+F=[round(len(v)/SR*FPS+0+.5) for i,v in enumerate(V)]
 S=np.r_[0,np.cumsum(F)];tot=int(S[-1]);A=np.zeros(int(tot/FPS*SR)+SR*4,np.float32)
 def put(a,t,g=1.,mx=None):
     if mx: a=a[:int(mx*SR)].copy();k=int(.25*SR);a[-k:]*=np.linspace(1,0,k)
@@ -13,13 +13,8 @@ def put(a,t,g=1.,mx=None):
 vr=lambda a:np.sqrt((a[np.abs(a)>.01]**2).mean())
 for i,v in enumerate(V): put(v,S[i]/FPS,.13/vr(v))   # 話者ごとの声の大きさをそろえる
 def se(f,t,peak,mx=None): a=mp3(f);put(a,max(0,t),peak/np.abs(a).max(),mx)
-se('drum-japanese1',0,.30,1.6)
 R=(4,6,10,12)
-for i in R: se('pa1',S[i-1]/FPS,.16,.6)
-RV={6:.52,10:.66}
-for i,x in RV.items(): se('shakin1',(S[i]+F[i]*x)/FPS,.24,1.2)
-se('drum-japanese1',(S[6]+F[6]*.52)/FPS,.2,1.4); se('drum-japanese1',S[12]/FPS,.22,1.6)
-if n==2: se('stupid3',S[6]/FPS-.95,.16,.9)
+RV={6:.52,10:0.68}
 A=A[:int(tot/FPS*SR)];wave_=wave.open(f'a{n}.wav','wb');wave_.setnchannels(1);wave_.setsampwidth(2);wave_.setframerate(SR);wave_.writeframes((np.clip(A,-1,1)*32767).astype(np.int16).tobytes());wave_.close()
 sky=cv2.imread('sky.png')
 g=sky[:,:1].copy();W=1100
