@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const S='file:///tmp/claude-0/s/943259570652/scratchpad/',R='b7/';
+const {chromium}=require('playwright');const S='file://'+require('path').resolve(__dirname,'../..')+'/',R='b7/';
 const fs=require('fs'),{execSync}=require('child_process');const sz=f=>execSync(`identify -format "%w %h" ${__dirname}/../../${f}`).toString().split(' ').map(Number);
 // f:画像 x,y,w:切り取る所（元の点） →  ox,oy,ow,oh:置く所
 const cr=(f,x,y,w,o=[0,0,962,577],st='')=>{const[W,H]=sz(f),s=o[2]/w;return`<div style="position:absolute;left:${o[0]}px;top:${o[1]}px;width:${o[2]}px;height:${o[3]}px;overflow:hidden"><img src="${S+f}" style="position:absolute;left:${-x*s}px;top:${-y*s}px;width:${W*s}px;${st}"></div>`};
