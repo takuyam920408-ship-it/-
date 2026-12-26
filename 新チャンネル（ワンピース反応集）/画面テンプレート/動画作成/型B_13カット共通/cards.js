@@ -16,7 +16,26 @@ const MS=sz('b7/t/mLWhVPjDF5A.jpg')[0]/1280,HS=sz('b7/t/h3aEV0aT8AI.jpg')[0]/128
 const tree=()=>{seed=7;let b='',f='';const g=(x,y,a,l,w)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;b+=`<line x1=${x} y1=${y} x2=${X} y2=${Y} stroke="#5b3a2e" stroke-width=${w} stroke-linecap=round />`;if(w<14)for(let i=0;i<16;i++)f+=`<circle cx=${X+(rn()-.5)*120} cy=${Y+(rn()-.5)*70} r=${9+rn()*15} fill="hsl(${340+rn()*10} ${80+rn()*15}% ${78+rn()*14}%)"/>`;if(w>4){g(X,Y,a-.3-rn()*.35,l*.78,w*.66);g(X,Y,a+.3+rn()*.35,l*.78,w*.66);if(rn()>.5)g(X,Y,a+(rn()-.5)*.3,l*.7,w*.6)}};g(238,570,-1.57,120,44);return`<svg style="position:absolute;left:485px;top:0;background:linear-gradient(#8fd0f5,#e6f6ff 80%,#8fc46a 81%)" width=477 height=577>${b}${f}</svg>`};
 const cho=(m)=>m;
 const hit=x=>rays('#7a0f1c','#5c0a14')+cr(t('3Dg9nkAVagE'),60,0,560,L)+bar+[['双子説',62],[x,316]].map(([a,y])=>`<div style="position:absolute;left:515px;top:${y}px;width:420px;height:200px;background:#fff;border:8px solid #ffd43b;border-radius:22px;font:78px/184px Title;color:#222;text-align:center">${a}<div style="position:absolute;right:-22px;top:-34px;width:96px;height:96px;border:18px solid #ff2a2a;border-radius:50%;box-shadow:0 0 0 6px #fff,inset 0 0 0 6px #fff"></div></div>`).join('');
+const wall=`<div style="position:absolute;left:0;top:0;width:1080px;height:783px;background:radial-gradient(circle at 25% 45%,#fff 0,#cfe0ea 45%,#6f8a99 100%)"></div>`;
+const sil=(x,y,w,o=1,h=0)=>`<img src="${S}b7/im_cut.png" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;filter:drop-shadow(0 0 10px #fff)">`;
+const dai=`<svg style="position:absolute;left:600px;top:10px" width=300 height=560 viewBox="0 0 300 560"><g stroke="#1b5e20" stroke-width=6 fill="#43a047"><path d="M150 170C60 120 40 60 60 10C110 40 150 100 150 170Z"/><path d="M150 170C240 120 260 60 240 10C190 40 150 100 150 170Z"/><path d="M150 170C110 100 130 30 150 0C170 30 190 100 150 170Z"/></g><path d="M80 175C100 150 200 150 220 175C250 260 215 420 150 550C85 420 50 260 80 175Z" fill="#161616" stroke="#fff" stroke-width=8 /><path d="M95 230h60M175 280h35M85 320h40M160 380h35" stroke="#555" stroke-width=6 stroke-linecap=round /></svg>`;
+const bag=`<svg style="position:absolute;left:545px;top:20px" width=390 height=540 viewBox="0 0 390 540"><path d="M165 150C120 90 110 50 130 20C160 45 175 30 195 15C215 30 235 45 262 20C280 50 270 90 225 150Z" fill="#111" stroke="#fff" stroke-width=8 /><path d="M165 150C80 190 20 300 25 420C28 510 80 525 195 525C310 525 362 510 365 420C370 300 310 190 225 150Z" fill="#111" stroke="#fff" stroke-width=8 /><rect x=158 y=136 width=74 height=26 rx=12 fill="#ffd43b" stroke="#fff" stroke-width=5 /><path d="M95 300C80 350 80 390 90 440M280 260C310 320 310 370 300 420M180 210C160 270 170 330 165 370" stroke="#666" stroke-width=10 fill=none stroke-linecap=round /></svg>`;
 const D={
+E:{
+'1':wall+sil(125,14,300)+cr('b7/im_cover.jpg',56,296,290,[546,0,534,783])+'<div style="position:absolute;left:534px;top:0;width:12px;height:783px;background:#fff"></div>'+T('影',120,'#fff','left:24px;top:14px')+T('本物',120,'#ffe94a','right:22px;top:14px'),
+'2':wall.replace('left:0','left:485px').replace('width:1080px','width:477px')+cr('b7/k/77ZbdfWV5js_0.jpg',70,45,130,L)+sil(620,10,205)+bar,
+'3':wall+sil(240,30,480)+'<div style="position:absolute;left:330px;top:6px;width:400px;height:540px;border:12px solid #ff2a2a;border-radius:50%"></div>',
+'4':rays('#ffe066','#ffd43b')+sil(110,20,250,1)+dai+T('＝',150,'#ff2a2a','left:410px;top:190px'),
+'5':cr('b7/k/QxN2KXI_Nas_3.jpg',300,0,980)+tag('公式の宣伝'),
+'6':cr('b7/im_cover.jpg',0,440,346,[0,0,962,577]),
+'7':cr('b7/im_red.png',60,140,440),
+'8':cr('b7/im_cover.jpg',0,330,694),
+'9':cr('b7/im_cover.jpg',56,380,290,L)+wall.replace('left:0','left:485px').replace('width:1080px','width:477px')+sil(620,90,205)+bar+T('→',190,'#ff2a2a','left:0;width:962px;text-align:center;top:170px')+lb('1179話',24,'#c92a2a')+lb('1202話',700,'#333'),
+'10':rays('#a5d8ff','#74c0fc')+sil(120,20,250,1)+bag+T('＝',150,'#ff2a2a','left:410px;top:190px'),
+'11':cr('b7/k/KYKhJB10q3g_0.jpg',400,10,510)+lb('シュリ姫（今の軍子）',30,'#c92a2a'),
+'12':cr('b7/k/FTKSr4OTDtE_2.jpg',160,0,960),
+'13':rays('#7048e8','#5f3dc4')+'<div style="position:absolute;inset:0;background:radial-gradient(circle,#fffa,#fff0 60%)"></div>'+sil(370,14,215)+T('✨',130,'#ffe94a','left:120px;top:80px;-webkit-text-stroke:0')+T('✨',130,'#ffe94a','right:120px;top:260px;-webkit-text-stroke:0')},
+
 A:{
 '2':me([],36,0,2012,tag('1,648万回表示')),
 '3':me(['岸本'],70,60,880),'3b':me(kk,70,60,880),
@@ -62,4 +81,4 @@ for(const V in D)for(const n in D[V]){if(only&&!(V+n).match(only))continue;await
 .t{line-height:1.2;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:14px #000}.n{position:absolute;right:14px;top:14px;font:34px/1.3 Title;color:#fff;background:#000b;padding:4px 18px;border-radius:10px}
 .lb{position:absolute;top:18px;font:48px/1.3 Title;color:#fff;border:5px solid #fff;border-radius:14px;padding:4px 22px}.lb.s{font-size:44px;padding:4px 14px}.v{position:absolute;top:0;width:10px;height:577px;background:#fff}
 .mp{position:absolute;left:0;right:0;top:20px;text-align:center;font:60px/1.4 Title;color:#5b3a1e}.pl{position:absolute;left:150px;width:662px;height:125px;background:#fff;border:7px solid #e64980;border-radius:22px;font:68px/108px Title;color:#5b2333;text-align:center}.pl b{position:absolute;right:24px;top:-22px;font-size:210px;line-height:150px;color:#f00;font-weight:400;-webkit-text-stroke:10px #fff;paint-order:stroke fill}</style><div id=c>${D[V][n]}</div>`);
-await p.evaluate(()=>document.fonts.ready);await p.waitForLoadState('networkidle');await p.locator('#c').screenshot({path:`c${V}_${n}.png`})}await b.close()})()
+if(n=='1')await p.addStyleTag({content:'#c{width:1080px!important;height:783px!important}'});await p.evaluate(()=>document.fonts.ready);await p.waitForLoadState('networkidle');await p.locator('#c').screenshot({path:`c${V}_${n}.png`})}await b.close()})()
