@@ -11,13 +11,20 @@ def D(q):
         if a['pause_mora']:s+=a['pause_mora']['vowel_length']*.55
     return s/1.25
 for V in sys.argv[1]:
-    tot=0
+    tot=0;DD=[]
     for i,c in enumerate(data.S[V]['cuts'],1):
         w=I[c[0]];q=Q(c[2],w);b=op.open(u.Request(f'{A}/synthesis?speaker={w}',data=json.dumps(q).encode(),headers={'Content-Type':'application/json'})).read();open(f'v{V}_{i}.wav','wb').write(b)
-        d=wave.open(f'v{V}_{i}.wav').getnframes()/48000;tot+=d
+        if i==1:
+            h=I[data.H[V][0]];g=Q(data.H[V][1],h);g['postPhonemeLength']=.06
+            e=op.open(u.Request(f'{A}/synthesis?speaker={h}',data=json.dumps(g).encode(),headers={'Content-Type':'application/json'})).read()
+            import io,numpy as np
+            f=[np.frombuffer(wave.open(io.BytesIO(k)).readframes(10**8),np.int16).astype(float) for k in(e,b)]
+            z=[k*(3200/np.sqrt((k[abs(k)>300]**2).mean())) for k in f]
+            o=wave.open(f'v{V}_1.wav','wb');o.setparams((1,2,48000,0,'NONE',''));o.writeframes(np.concatenate(z).clip(-32767,32767).astype(np.int16).tobytes());o.close();print('帯',len(f[0])/48000,re.sub("[/']",'',g['kana']))
+        d=wave.open(f'v{V}_{i}.wav').getnframes()/48000;tot+=d;DD.append(d)
         for s in st.states(V):
             if s[0]==i and s[2]:
                 assert c[2].startswith(s[2]),(c[2],s[2]);F[f'{V}_{i}_{s[1]}']=(.04+D(Q(s[2],w))+.06)/d
         print(V,i,round(d,2),re.sub("[/']",'',q['kana']))
-    print(V,tot)
-json.dump(F,open('frac.json','w'))
+    print(V,tot);json.dump({V:DD},open(f'../d{V}.json','w'))
+    json.dump(F,open(f'frac{V}.json','w'))

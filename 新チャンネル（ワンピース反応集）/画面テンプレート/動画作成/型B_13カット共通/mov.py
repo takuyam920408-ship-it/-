@@ -1,5 +1,5 @@
 import cv2,numpy as np,subprocess,wave,sys
-import st,json;n=sys.argv[1];FR=json.load(open('frac.json'));SS={}
+import st,json;n=sys.argv[1];FR=json.load(open('frac%s.json'%n));SS={}
 for q in st.states(n):SS.setdefault(q[0]-1,[]).append((FR.get(f'{n}_{q[0]}_{q[1]}',0),q[3]))
 out=sys.argv[2];FPS=30;SR=48000
 def wav(f):

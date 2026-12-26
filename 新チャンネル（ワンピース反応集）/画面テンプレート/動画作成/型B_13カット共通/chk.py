@@ -1,5 +1,5 @@
 import cv2,re,json,numpy as np,st,sys
-V=sys.argv[1];P=[float(x) for x in re.findall(r'float64\(([\d.]+)\)',open(f't{V}.txt').read())];FR=json.load(open('frac.json'))
+V=sys.argv[1];P=[float(x) for x in re.findall(r'float64\(([\d.]+)\)',open(f't{V}.txt').read())];FR=json.load(open('frac%s.json'%V))
 S={}
 for q in st.states(V):S.setdefault(q[0],[]).append(FR.get(f'{V}_{q[0]}_{q[1]}',0))
 T=[]
