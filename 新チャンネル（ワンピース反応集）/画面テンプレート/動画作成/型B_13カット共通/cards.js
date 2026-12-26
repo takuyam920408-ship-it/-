@@ -22,7 +22,23 @@ const dai=`<svg style="position:absolute;left:600px;top:10px" width=300 height=5
 const bag=`<svg style="position:absolute;left:545px;top:20px" width=390 height=540 viewBox="0 0 390 540"><path d="M165 150C120 90 110 50 130 20C160 45 175 30 195 15C215 30 235 45 262 20C280 50 270 90 225 150Z" fill="#111" stroke="#fff" stroke-width=8 /><path d="M165 150C80 190 20 300 25 420C28 510 80 525 195 525C310 525 362 510 365 420C370 300 310 190 225 150Z" fill="#111" stroke="#fff" stroke-width=8 /><rect x=158 y=136 width=74 height=26 rx=12 fill="#ffd43b" stroke="#fff" stroke-width=5 /><path d="M95 300C80 350 80 390 90 440M280 260C310 320 310 370 300 420M180 210C160 270 170 330 165 370" stroke="#666" stroke-width=10 fill=none stroke-linecap=round /></svg>`;
 const D={
 F:{
-'1':cr('b7/k/MdNLi6onP_w_2.jpg',500,0,428,[0,0,534,783])+cr('b7/im_jin.jpg',14,136,200,[546,0,534,350])+cr('b7/im_jin.jpg',296,106,218,[546,362,534,421])+'<div style="position:absolute;left:546px;top:350px;width:534px;height:12px;background:#fff"></div>'+'<div style="position:absolute;left:534px;top:0;width:12px;height:783px;background:#fff"></div>'+T('今',120,'#fff','left:24px;top:14px')+T('昔',120,'#ffe94a','right:14px;top:350px')},
+'1':cr('b7/k/MdNLi6onP_w_2.jpg',500,0,428,[0,0,534,783])+cr('b7/im_jin.jpg',14,136,200,[546,0,534,350])+cr('b7/im_jin.jpg',296,106,218,[546,362,534,421])+'<div style="position:absolute;left:546px;top:350px;width:534px;height:12px;background:#fff"></div>'+'<div style="position:absolute;left:534px;top:0;width:12px;height:783px;background:#fff"></div>'+T('今',120,'#fff','left:24px;top:14px')+T('昔',120,'#ffe94a','right:14px;top:350px')
+,'2':cr(k('3yqZQkfgj_8',0),0,0,1200),
+'3':cr('b7/jn1.jpg',0,120,240),
+'4':cr(k('-KtHVncX5Ag',0),160,0,1120),
+'4b':cr('b7/jn1.jpg',262,122,256),
+'5':cr(k('-KtHVncX5Ag',0),400,0,620),
+'6':cr(k('sut0ROEYfuA',1),200,20,880),
+'7':cr('b7/jn2.jpg',0,0,524),
+'7b':cr('b7/jn2.jpg',180,85,350),
+'8':cr(k('lza7rHesorI',2),0,0,1200),
+'8b':cr(k('lza7rHesorI',2),660,90,620)+lb('昔',24,'#333'),
+'9':cr('b7/jn3.jpg',722,722,560),
+'9b':cr('b7/jn3.jpg',720,722,420),
+'10':cr(k('IL2yBUx2Lpc',0),260,178,900),
+'11':cr(k('EbgKFQXj6cU',3),130,0,1040),
+'12':cr(k('sut0ROEYfuA',1),400,20,480,L)+cr(k('oU-P60qzrao',2),440,10,440,Q)+bar+lb('昔',24,'#333')+lb('今',509,'#c92a2a'),
+'13':cr(k('OmkQOY8410k',3),120,40,1100)},
 G:{'1':cr('b7/k/8YyPnshbIwE_2.jpg',440,40,440,[0,0,534,783])+cr('b7/zo1.jpg',64,0,280,[546,0,534,783])+'<div style="position:absolute;left:534px;top:0;width:12px;height:783px;background:#fff"></div>'+T('普段',120,'#fff','left:24px;top:14px')+T('本音',120,'#ffe94a','right:22px;top:640px')},
 H:{'1':cr('b7/k/f8Py0Sh5ytE_2.jpg',520,36,262,[0,0,534,783])+cr('b7/cr1.jpg',408,257,149,[546,0,534,783])+'<div style="position:absolute;left:534px;top:0;width:12px;height:783px;background:#fff"></div>'+T('普段',120,'#fff','left:24px;top:14px')+T('本音',120,'#ffe94a','right:22px;top:640px')},
 E:{
