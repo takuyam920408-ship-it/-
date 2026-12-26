@@ -1,5 +1,7 @@
 const {chromium}=require('playwright');const S='file://'+require('path').resolve(__dirname,'../..')+'/',R='b7/';
-const fs=require('fs'),{execSync}=require('child_process');const sz=f=>execSync(`identify -format "%w %h" ${__dirname}/../../${f}`).toString().split(' ').map(Number);
+const fs=require('fs'),LA=process.env.CHROME?{executablePath:process.env.CHROME}:{};
+// 画像の大きさを読む（PNGとJPEG）。外の道具は使わない
+const sz=f=>{const b=fs.readFileSync(__dirname+'/../../'+f);if(b[0]==137)return[b.readUInt32BE(16),b.readUInt32BE(20)];let i=2;while(i<b.length){if(b[i]!=255){i++;continue}const m=b[i+1];if(m>=0xc0&&m<=0xcf&&![0xc4,0xc8,0xcc].includes(m))return[b.readUInt16BE(i+7),b.readUInt16BE(i+5)];i+=m==255?1:2+b.readUInt16BE(i+2)}throw Error('大きさを読めない '+f)};fs.writeFileSync(__dirname+'/../../blank.html','<!doctype html><meta charset=utf-8>');
 // f:画像 x,y,w:切り取る所（元の点） →  ox,oy,ow,oh:置く所
 const cr=(f,x,y,w,o=[0,0,962,577],st='')=>{const[W,H]=sz(f),s=o[2]/w;return`<div style="position:absolute;left:${o[0]}px;top:${o[1]}px;width:${o[2]}px;height:${o[3]}px;overflow:hidden"><img src="${S+f}" style="position:absolute;left:${-x*s}px;top:${-y*s}px;width:${W*s}px;${st}"></div>`};
 const T=(t,s,c,st)=>`<div class=t style="position:absolute;font-size:${s}px;color:${c};${st}">${t}</div>`;
@@ -96,8 +98,8 @@ C:{
 '10':place(0),'11':cr(k('BWv8W1GMf1s',2),200,20,1000),'11b':place(1),
 '12':cr(t('tckFGqi0mcE'),395,125,700),
 '13':cr(k('afdc1KHjkM8',1),437,190,406)+tag('公式ミニアニメより（本編ではありません）')}};
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1080,height:800},deviceScaleFactor:2});const only=process.argv[2];
-for(const V in D)for(const n in D[V]){if(only&&!(V+n).match(only))continue;await p.goto(S+'b2/blank.html');await p.setContent(`<style>@font-face{font-family:Title;src:local("M PLUS Rounded 1c Black"),local("Rounded Mplus 1c Black")}*{margin:0;box-sizing:border-box}#c{position:relative;width:962px;height:577px;overflow:hidden;background:#222;font-family:Title}
+(async()=>{const b=await chromium.launch(LA),p=await b.newPage({viewport:{width:1080,height:800},deviceScaleFactor:2});const only=process.argv[2];
+for(const V in D)for(const n in D[V]){if(only&&!(V+n).match(only))continue;await p.goto(S+'blank.html');await p.setContent(`<style>@font-face{font-family:Title;src:local("M PLUS Rounded 1c Black"),local("Rounded Mplus 1c Black")}*{margin:0;box-sizing:border-box}#c{position:relative;width:962px;height:577px;overflow:hidden;background:#222;font-family:Title}
 .t{line-height:1.2;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:14px #000}.n{position:absolute;right:14px;top:14px;font:34px/1.3 Title;color:#fff;background:#000b;padding:4px 18px;border-radius:10px}
 .lb{position:absolute;top:18px;font:48px/1.3 Title;color:#fff;border:5px solid #fff;border-radius:14px;padding:4px 22px}.lb.s{font-size:44px;padding:4px 14px}.v{position:absolute;top:0;width:10px;height:577px;background:#fff}
 .mp{position:absolute;left:0;right:0;top:20px;text-align:center;font:60px/1.4 Title;color:#5b3a1e}.pl{position:absolute;left:150px;width:662px;height:125px;background:#fff;border:7px solid #e64980;border-radius:22px;font:68px/108px Title;color:#5b2333;text-align:center}.pl b{position:absolute;right:24px;top:-22px;font-size:210px;line-height:150px;color:#f00;font-weight:400;-webkit-text-stroke:10px #fff;paint-order:stroke fill}</style><div id=c>${D[V][n]}</div>`);

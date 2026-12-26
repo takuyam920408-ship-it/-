@@ -53,7 +53,7 @@ Promise.all([document.fonts.load('90px Title','あ漢A'),LOGO]).then(()=>documen
  if(D.telop){const K=D.telop,[y,h]=K.area||[1200,370],L=K.text,z=Math.min(97,(h-24)/L.length/1.163,...L.map(t=>97*1000/W(t,'97px Title'))),g=el('g',{filter:'url(#sh)'}),R=K.kind=='反応';
   for(const[c,w]of R?[['#000',23],['#fff',12],['#DF106D',0]]:[['#F7B8D7',26],['#fff',14],['#FB1A1B',0]])L.forEach((t,i)=>{const e=el('text',{x:540,y:y+h/2+z*1.163*(i-(L.length-1)/2)+z*.37,'text-anchor':'middle',style:`font:${z}px Title;letter-spacing:1.4px`,fill:c,stroke:w?c:'none','stroke-width':w,'stroke-linejoin':'round'},g);e.textContent=t})}
  if(D.telop){document.body.dataset.ready=1;return}
- const F=D.foot,ff='"Hiragino Sans","Hiragino Kaku Gothic StdN","Noto Sans JP",sans-serif',n=F.length;let s=Math.min(n>1?100:154,...F.map(t=>{const z=n>1?100:154;return z*940/W(t,`900 ${z}px ${ff}`)}));
+ const F=D.foot,ff='"Noto Sans JP","Hiragino Sans",sans-serif',n=F.length;let s=Math.min(n>1?100:154,...F.map(t=>{const z=n>1?100:154;return z*940/W(t,`900 ${z}px ${ff}`)}));
  const Q=s*1.08,b0=1447-Q*(n-1)/2;
  for(const l of [{c:D.footColor[1],w:34,f:'url(#glow)'},{c:D.footColor[1],w:26,f:'url(#glow)'},...OUT,{c:'#fff',w:n>1?20:26},{c:'url(#g)',w:n>1?2:4}]){F.forEach((t,i)=>{const e=el('text',{x:540,y:b0+Q*i+s*.365,'text-anchor':'middle',style:`font:900 ${s}px ${ff}`,fill:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,stroke:n>1&&l.c[0]=='u'?`url(#g${i})`:l.c,'stroke-width':l.w,'stroke-linejoin':'miter','stroke-miterlimit':3});if(l.f)e.setAttribute('filter',l.f);e.textContent=t})}
  if(n>1)F.forEach((t,i)=>{const q=$('g').cloneNode(true);q.id='g'+i;const c=b0+Q*i;q.setAttribute('y1',c-s*.4);q.setAttribute('y2',c+s*.32);S.querySelector('defs').append(q)});

@@ -1,6 +1,12 @@
-# Mac引き継ぎ：アニヲタの極み（ワンピース反応集）の予約投稿
+# Mac引き継ぎ：アニヲタの極み（ワンピース反応集）
 
-「本日の反応集」「答え合わせ速報」と同じく、MacのClaudeがChromeでYouTube Studioを開いて予約投稿する。動画作りはクラウド、投稿はMacが受け持つ（2026-12-26 ユーザー指示「本日の反応集のように自動投稿する仕組みにしたい」）。
+「本日の反応集」「答え合わせ速報」と同じく、MacのClaudeがChromeでYouTube Studioを開いて予約投稿する。ユーザー指示（2026-12-26）：「本日の反応集のように自動投稿する仕組みにしたい」「ひとつのフォルダにまとめたい」。**ネタ探しから動画、予約投稿まで、Macの会話ひとつで行う。**
+
+## 動画作りの準備（最初に1回）
+
+1. `bash 画面テンプレート/動画作成/準備_Mac.sh` を動かし、足りないと出た道具を、ユーザーに断ってから入れる
+2. `画面テンプレート/README.txt` の「動画の作り方」で、短い見本を1本作れるか試す。声はMacのVOICEVOXアプリを使う
+3. 台本の決まりは `.claude/skills/onepiece-hannoushuu-daihon/SKILL.md`、ネタ探しは `.claude/skills/x-buzz-neta-research/SKILL.md`
 
 ## フォルダの置き方（最初に1回）
 
@@ -8,7 +14,6 @@
 `git clone --branch claude/magical-feynman-beht2b --single-branch https://github.com/takuyam920408-ship-it/-.git ~/GitHub/onepiece-hannoushuu`
 
 - 作業場所：`~/GitHub/onepiece-hannoushuu/新チャンネル（ワンピース反応集）/`
-- 2回目からは、投稿の前に `git pull` で新しい動画を受け取る
 - 前からMacにある `youtube-editing` の作品は「本日の反応集」のもの。混ぜない、動かさない
 
 ## 投稿先
@@ -32,7 +37,7 @@
 
 - ファイルを渡す操作は、エラーが出ても届いていることがある。やり直す前に一覧を見て、二重に上げない
 - 予約やカテゴリを直したあとは、数秒待ってから画面を移る
-- MacからGitHubへはプッシュできない。予約した記録はユーザーに伝え、クラウド側の会話が書き込む
+- MacからGitHubへはプッシュできない。新しく作った台本と動画はMacのフォルダに残る
 - Macがスリープすると止まる
 
 ## いま投稿できる回

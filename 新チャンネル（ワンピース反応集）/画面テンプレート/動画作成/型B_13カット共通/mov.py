@@ -51,4 +51,4 @@ for i in range(13):
             sk=wide[:,:1080];
             for u,d in((125,547),(1330,1570)): full[u:d]=np.clip(sk[u:d]*inv[u:d]+pre[u:d],0,255)
         pf.stdin.write(full.tobytes())
-pf.stdin.close();pf.wait();print(n,tot/FPS,[round(s/FPS,2) for s in S])
+pf.stdin.close();pf.wait();L=[round(float(s)/FPS,2) for s in S];print(n,tot/FPS,L);json.dump(L,open(f'len{n}.json','w'))
