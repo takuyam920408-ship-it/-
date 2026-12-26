@@ -22,8 +22,11 @@ for V in sys.argv[1]:
             z=[k*(3200/np.sqrt((k[abs(k)>300]**2).mean())) for k in f]
             o=wave.open(f'v{V}_1.wav','wb');o.setparams((1,2,48000,0,'NONE',''));o.writeframes(np.concatenate(z).clip(-32767,32767).astype(np.int16).tobytes());o.close();print('帯',len(f[0])/48000,re.sub("[/']",'',g['kana']))
         d=wave.open(f'v{V}_{i}.wav').getnframes()/48000;tot+=d;DD.append(d)
+        if i==1:
+            for j,(_,f) in enumerate(data.FT[V]):
+                if f is not None:assert c[2].startswith(f);F[f'{V}_1_{j}']=(len(e)/2/48000+(.04+D(Q(f,w)) if f else 0))/d
         for s in st.states(V):
-            if s[0]==i and s[2]:
+            if s[0]==i>1 and s[2]:
                 assert c[2].startswith(s[2]),(c[2],s[2]);F[f'{V}_{i}_{s[1]}']=(.04+D(Q(s[2],w))+.06)/d
         print(V,i,round(d,2),re.sub("[/']",'',q['kana']))
     print(V,tot);json.dump({V:DD},open(f'../d{V}.json','w'))
