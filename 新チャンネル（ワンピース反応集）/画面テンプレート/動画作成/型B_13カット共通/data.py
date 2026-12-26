@@ -106,3 +106,8 @@ S['F']=dict(dir='昔のジンベエ',title=['【衝撃】','昔のジンベエ',
 H['F']=(M,'昔は、ヤクザみたい')
 FT['F']=[(S['F']['foot'],None)]
 del H['F']  # 白い帯は画面に出すだけで、読み上げない
+# 白い帯の伏せ字と、テロップの記号なし（文字だけ）
+import re as _r
+S['F']['foot']='昔はヤ●ザみたい';FT['F']=[(S['F']['foot'],None)]
+KG=r'[「」『』、。！？!?”“"…・♪（）()]'
+S['F']['cuts']=[(c[0],c[1].replace('ヤクザ','ヤ●ザ') if i==0 else c[1],c[2],_r.sub(KG,'',c[3]),*c[4:]) for i,c in enumerate(S['F']['cuts'])]
