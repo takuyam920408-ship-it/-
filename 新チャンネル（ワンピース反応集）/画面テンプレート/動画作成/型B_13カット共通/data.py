@@ -111,3 +111,5 @@ import re as _r
 S['F']['foot']='昔はヤ●ザみたい';FT['F']=[(S['F']['foot'],None)]
 KG=r'[「」『』、。！？!?”“"…・♪（）()]'
 S['F']['cuts']=[(c[0],c[1].replace('ヤクザ','ヤ●ザ') if i==0 else c[1],c[2],_r.sub(KG,'',c[3]),*c[4:]) for i,c in enumerate(S['F']['cuts'])]
+
+S['F']['yt']='ワンピースのあのキャラ、実はアーロンに止められてたって知ってる？'
