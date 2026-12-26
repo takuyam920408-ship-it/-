@@ -15,6 +15,7 @@ const place=(x)=>`<div style="position:absolute;inset:0;background:#e9d3a4"></di
 const MS=sz('b7/t/mLWhVPjDF5A.jpg')[0]/1280,HS=sz('b7/t/h3aEV0aT8AI.jpg')[0]/1280;let seed=7;const rn=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const tree=()=>{seed=7;let b='',f='';const g=(x,y,a,l,w)=>{const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;b+=`<line x1=${x} y1=${y} x2=${X} y2=${Y} stroke="#5b3a2e" stroke-width=${w} stroke-linecap=round />`;if(w<14)for(let i=0;i<16;i++)f+=`<circle cx=${X+(rn()-.5)*120} cy=${Y+(rn()-.5)*70} r=${9+rn()*15} fill="hsl(${340+rn()*10} ${80+rn()*15}% ${78+rn()*14}%)"/>`;if(w>4){g(X,Y,a-.3-rn()*.35,l*.78,w*.66);g(X,Y,a+.3+rn()*.35,l*.78,w*.66);if(rn()>.5)g(X,Y,a+(rn()-.5)*.3,l*.7,w*.6)}};g(238,570,-1.57,120,44);return`<svg style="position:absolute;left:485px;top:0;background:linear-gradient(#8fd0f5,#e6f6ff 80%,#8fc46a 81%)" width=477 height=577>${b}${f}</svg>`};
 const cho=(m)=>m;
+const hit=x=>rays('#7a0f1c','#5c0a14')+cr(t('3Dg9nkAVagE'),60,0,560,L)+bar+[['双子説',62],[x,316]].map(([a,y])=>`<div style="position:absolute;left:515px;top:${y}px;width:420px;height:200px;background:#fff;border:8px solid #ffd43b;border-radius:22px;font:78px/184px Title;color:#222;text-align:center">${a}<div style="position:absolute;right:-22px;top:-34px;width:96px;height:96px;border:18px solid #ff2a2a;border-radius:50%;box-shadow:0 0 0 6px #fff,inset 0 0 0 6px #fff"></div></div>`).join('');
 const D={
 A:{
 '2':me([],36,0,2012,tag('1,648万回表示')),
@@ -30,14 +31,15 @@ A:{
 '12':cr(t('3-ENeSIFyh0'),470,215,790),
 '13':cr(M,100,60,1000,L,'')+`<div style="position:absolute;left:485px;top:0;width:477px;height:577px;overflow:hidden">${rays('#ffd43b','#f59f00')}</div>`+T('ONE',130,'#fff','left:485px;width:477px;text-align:center;top:70px')+T('PIECE',130,'#fff','left:485px;width:477px;text-align:center;top:200px')+T('＝ ？',160,'#ff2a2a','left:485px;width:477px;text-align:center;top:350px')+bar},
 B:{
-'2':cr(t('S9KRixV4oAk'),0,0,1280,[0,18,962,541]),
+'2':cr(t('dsYdVqeti4I'),372,15,400,L)+cr(t('dsYdVqeti4I'),372,15,400,Q,'filter:brightness(0)').replace('position:absolute;left:485px','transform:scaleX(-1);position:absolute;left:485px')+T('？',330,'#ffd43b','left:485px;width:477px;text-align:center;top:90px')+bar+lb('シャンクス',30,'#333'),
+'2b':cr(t('dsYdVqeti4I'),372,15,400,L)+cr(t('dsYdVqeti4I'),372,15,400,Q).replace('position:absolute;left:485px','transform:scaleX(-1);position:absolute;left:485px')+bar+T('双子？',150,'#ffd43b','left:0;width:962px;text-align:center;bottom:14px'),
 '3':cr(t('ZkHdSSmgVbY'),240,122,640),
 '4b':cr(k('BMoKQh_0a38',3),190,40,900)+lb('双子の兄',30,'#c92a2a'),
 '5':cr(t('b5hNXkJnBCQ'),190,115,570),
 '6':cr(t('mLWhVPjDF5A'),600*MS,165*MS,650*MS),
 '7':cr(k('gIxF_NwP-vE',3),470,130,700)+tag('456万回表示'),
-'8':cr('b7/k/icWr1MbnaDg.jpg',0,0,1280,[0,18,962,541]),
-'9b':cr('b7/k/icWr1MbnaDg.jpg',0,0,1280,[0,18,962,541]),
+'8':hit('●●●説'),
+'9b':hit('天竜人説'),
 '10':cr(k('z_qWsQNWSVI',1),0,0,1200,[0,0,962,577],'filter:brightness(.45)')+T('トキトキの実で',78,'#fff','left:0;width:962px;text-align:center;top:130px')+T('2人目のシャンクス説',78,'#fff','left:0;width:962px;text-align:center;top:240px')+T('×',560,'#ff2a2a','left:0;width:962px;text-align:center;top:-60px;opacity:.6'),
 '11':cr(t('VhapPQX4e_c'),470,40,760),
 '12':cr(t('3Dg9nkAVagE'),60,0,560,L)+cr(k('BMoKQh_0a38',3),365,0,560,Q)+bar+lb('シャンクス',30,'#333')+lb('シャムロック',515,'#c92a2a'),
